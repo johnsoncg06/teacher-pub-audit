@@ -45,4 +45,16 @@ check('以 ISSN 查得期刊品質', (C.jcrLookup(R[0], J) || [])[1] === 'Q1');
 const sum = C.summarize([{ id: 't1', zh: '王示範', dept: '系', title: '', en: 'Wang, Shih-Fan', include: true }], R, {}, J);
 check('彙總：採計 2 篇、Q1 兩篇', sum[0]['採計篇數'] === 2 && sum[0]['Q1'] === 2, sum[0]);
 check('彙總：待審核 = 疑似 + 無法判定 = 2', sum[0]['待審核'] === 2, sum[0]['待審核']);
+console.log('JCR 多學科取最佳分區');
+{
+  const t = [['Journal name', 'ISSN', 'eISSN', '2024 JIF', 'JIF Quartile'], ['J A', '1111-1111', '2222-2222', '3.1', 'Q3'], ['J A', '1111-1111', '2222-2222', '3.1', 'Q1'], ['J B', '3333-3333', 'N/A', '1.0', 'Q2'], ['J B', '3333-3333', 'N/A', '1.0', 'Q4']];
+  const r = C.parseJCRExport(t);
+  check('同一檔內多學科取最佳分區（Q3、Q1 → Q1）', r.map['1111-1111'][1] === 'Q1' && r.map['2222-2222'][1] === 'Q1', r.map['1111-1111']);
+  check('順序相反也取最佳（Q2、Q4 → Q2）', r.map['3333-3333'][1] === 'Q2', r.map['3333-3333']);
+  check('ISSN 計數不重複', r.n === 3, r.n);
+  const m = C.mergeJCRMaps({ '1111-1111': [3.1, 'Q2', ''] }, { '1111-1111': [3.1, 'Q4', ''], '4444-4444': [null, 'Q1', ''] });
+  check('跨檔合併取最佳分區', m['1111-1111'][1] === 'Q2' && m['4444-4444'][1] === 'Q1', m);
+  check('缺 JIF 時保留另一筆的 JIF', C.mergeJCR([null, 'Q1', ''], [2.5, 'Q3', 'Q2']).join() === '2.5,Q1,Q2');
+}
+
 done();

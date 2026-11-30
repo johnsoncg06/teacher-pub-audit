@@ -311,6 +311,13 @@ function jcrLookup(row, jcr) {
   for (const k of [row.issn, row.eissn]) { const key = String(k || '').trim().toUpperCase(); if (key && jcr[key]) return jcr[key]; }
   return null;
 }
+// 合併兩筆期刊品質：多學科期刊取最佳分區（Q1 優於 Q2…）、JIF 取有值者（同刊各學科 JIF 相同，取較大以防缺值）
+function mergeJCR(a, b) {
+  if (!a) return b; if (!b) return a;
+  const q = [a[1], b[1]].filter(Boolean).sort()[0] || ''; const j = [a[0], b[0]].filter(x => x != null);
+  return [j.length ? Math.max(...j) : null, q, a[2] || b[2] || ''];
+}
+function mergeJCRMaps(base, add) { const out = Object.assign({}, base); for (const k in add) out[k] = mergeJCR(out[k], add[k]); return out; }
 function parseJCRExport(table) {
   const hi = table.findIndex(r => r.some(x => /^ISSN$/i.test(String(x).trim())));
   if (hi < 0) throw new Error('找不到 ISSN 欄位');
@@ -323,7 +330,7 @@ function parseJCRExport(table) {
     const jif = iJ >= 0 ? parseFloat(r[iJ]) : NaN; const q = iQ >= 0 ? String(r[iQ] || '').trim() : '';
     const v = [isNaN(jif) ? null : jif, /^Q[1-4]$/.test(q) ? q : '', ''];
     if (v[0] == null && !v[1]) continue;
-    for (const k of [r[iI], iE >= 0 ? r[iE] : '']) { const key = String(k || '').trim().toUpperCase(); if (key && key !== 'N/A') { out[key] = v; n++; } }
+    for (const k of [r[iI], iE >= 0 ? r[iE] : '']) { const key = String(k || '').trim().toUpperCase(); if (key && key !== 'N/A') { if (!out[key]) n++; out[key] = mergeJCR(out[key], v); } }
   }
   return { map: out, n };
 }
@@ -558,6 +565,6 @@ function sortSummary(sum, mode) {
 }
 
 Object.assign(C, { buildApiQueries, apiScriptMac, apiScriptWin, parseApiResult, API_BASE, readCFB, readXLS, readXLSX, readTable, parseDelimited, decodeText, toCSV, wosRecords, expectedFromFilename, REQUIRED,
-  parseEnglishName, nameVariants, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, sortSummary, rosterFromTable });
+  parseEnglishName, nameVariants, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
 if (typeof module !== 'undefined') module.exports = C; else root.Core = C;
 })(typeof window !== 'undefined' ? window : globalThis);

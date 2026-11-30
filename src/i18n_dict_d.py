@@ -81,4 +81,6 @@ D = [
 ("照Q1+Q2%數排序", "By Q1+Q2 share", "Q1+Q2 比率順", "Q1+Q2 비율순", "Por proporción Q1+Q2"),
 ("已匯出儀表板 PDF", "Dashboard exported as PDF", "ダッシュボードを PDF で出力しました", "대시보드를 PDF로 내보냈습니다", "Panel exportado a PDF"),
 ("匯出 PDF 失敗：{0}", "PDF export failed: {0}", "PDF の出力に失敗しました：{0}", "PDF 내보내기 실패: {0}", "Error al exportar el PDF: {0}"),
+("Q1+Q2 占比", "Q1+Q2 share", "Q1+Q2 比率", "Q1+Q2 비율", "Proporción Q1+Q2"),
+("（Q1 篇數＋Q2 篇數）÷ 採計篇數；查無分區的論文計入分母；期刊屬多個學科時取最佳分區", "(Q1 papers + Q2 papers) ÷ counted papers; papers with no quartile are included in the denominator; for journals in several categories the best quartile is used", "（Q1 の件数＋Q2 の件数）÷ 集計対象論文数。分区不明の論文も分母に含めます。複数分野に属するジャーナルは最も良い分区を採用します", "(Q1 편수 + Q2 편수) ÷ 집계 논문 수. 분위가 없는 논문도 분모에 포함하며, 여러 분야에 속한 저널은 가장 높은 분위를 사용합니다", "(artículos Q1 + artículos Q2) ÷ artículos contabilizados; los artículos sin cuartil se incluyen en el denominador; en revistas de varias categorías se usa el mejor cuartil"),
 ]

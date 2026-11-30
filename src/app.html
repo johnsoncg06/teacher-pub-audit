@@ -582,7 +582,7 @@ async function importWoS(files) {
 }
 async function importJCR(files) {
   let n = 0; const names = [];
-  for (const f of files) { try { const r = Core.parseJCRExport(await Core.readTable(f.name, await readBuf(f))); Object.assign(S.jcrExtra, r.map); n += r.n; names.push(f.name); } catch (e) { fail(f.name + '：' + e.message); } }
+  for (const f of files) { try { const r = Core.parseJCRExport(await Core.readTable(f.name, await readBuf(f))); S.jcrExtra = Core.mergeJCRMaps(S.jcrExtra, r.map); n += r.n; names.push(f.name); } catch (e) { fail(f.name + '：' + e.message); } }
   if (names.length) { S.jcrExtraInfo = `JCR 官方匯出（${Object.keys(S.jcrExtra).length} 個 ISSN）`; save(); render(); toast('已匯入期刊資料'); }
 }
 const dropHandlers = { 1: importRoster, 2: importEnglish, 3: importWoS, 5: importJCR };
@@ -623,6 +623,7 @@ function condsList() {
     ['未審核項目的預設規則', '確定掛本校：採計；疑似漏掛：採計；無法判定：不採計；同名他人：不採計'],
     ['同名同姓處理', '系統依英文姓名寫法與論文地址比對，無法區分同名同姓者，需由人工審核確認'],
     ['重複論文', '同一篇論文以 WoS 的 UT 編號去重；一篇有多位本院教師時，教師個別計算，總篇數不重複'],
+    ['Q1+Q2 占比', '（Q1 篇數＋Q2 篇數）÷ 採計篇數；查無分區的論文計入分母；期刊屬多個學科時取最佳分區'],
     ['期刊品質資料', S.jcrExtraInfo ? S.jcrExtraInfo + '（已匯入，優先於內建資料）' : (window.JCR_BUILTIN_INFO || '') + '（內建，非官方）'],
     ['報表產生時間', new Date().toLocaleString()]
   ];
