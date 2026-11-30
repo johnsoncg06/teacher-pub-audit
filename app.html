@@ -1212,11 +1212,11 @@ function buildReportPDF() {
   const pages = []; let cv, g, y;
   const np = () => { cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC; g = cv.getContext('2d'); g.scale(SC, SC); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic'; pages.push(cv); y = M; };
   const font = (sz, w) => { g.font = `${w || 400} ${sz}px ${FONT}`; };
-  const wrap = (t, mw) => { const out = []; String(t).split('\n').forEach(par => { let line = ''; for (const ch of par) { if (g.measureText(line + ch).width > mw && line) { out.push(line); line = ch; } else line += ch; } out.push(line); }); return out; };
+  const wrap = (t, mw) => { const out = []; String(t).split('\n').forEach(par => { let line = ''; for (const tk of par.match(/[A-Za-z0-9À-ÿ.,;:!?%()'’"\/+\-–]+\s*|\s+|./gu) || ['']) { if (g.measureText((line + tk).trimEnd()).width > mw && line.trim()) { out.push(line.trimEnd()); line = tk.trimStart(); } else line += tk; } out.push(line.trimEnd()); }); return out; };
   const clip = (t, mw) => { t = String(t ?? ''); if (g.measureText(t).width <= mw) return t; while (t.length > 1 && g.measureText(t + '…').width > mw) t = t.slice(0, -1); return t + '…'; };
   const need = h => { if (y + h > H - M) np(); };
   np();
-  font(11, 400); g.fillStyle = '#6e6e73'; g.fillText(S.cfg.org, M, y + 10); y += 30;
+  font(11, 400); g.fillStyle = '#6e6e73'; g.fillText(T(S.cfg.org), M, y + 10); y += 30;
   font(24, 700); g.fillStyle = '#1d1d1f'; g.fillText(txt('#main h1'), M, y + 8); y += 26;
   font(12, 400); g.fillStyle = '#6e6e73'; wrap(txt('#main .lede'), W - 2 * M).forEach(l => { g.fillText(l, M, y + 8); y += 17; }); y += 8;
   if (S.sample) { font(12, 600); g.fillStyle = '#b25000'; g.fillText(T('此為範例資料（全部為虛構），數字沒有任何實際意義。'), M, y + 8); y += 22; }
@@ -1224,14 +1224,14 @@ function buildReportPDF() {
   const bw = (W - 2 * M - 12 * (stats.length - 1)) / (stats.length || 1);
   stats.forEach(([v, l], i) => { const x = M + i * (bw + 12); g.fillStyle = '#f2f2f7'; g.beginPath(); g.roundRect ? g.roundRect(x, y, bw, 64, 8) : g.rect(x, y, bw, 64); g.fill(); font(26, 700); g.fillStyle = '#1d1d1f'; g.fillText(v, x + 14, y + 33); font(11.5, 400); g.fillStyle = '#6e6e73'; g.fillText(clip(l, bw - 28), x + 14, y + 53); });
   y += 64 + 20;
-  font(13, 600); g.fillStyle = '#1d1d1f'; g.fillText(`${T('排序方式')}：${sortLabel}`, M, y + 6); y += 18;
+  font(13, 600); g.fillStyle = '#1d1d1f'; g.fillText(T('排序方式') + ((window.I18N && I18N.lang !== 'zh-TW') ? ': ' : '：') + sortLabel, M, y + 6); y += 18;
   const RH = 22;
-  const header = () => { need(RH + RH); g.fillStyle = '#e9e9ee'; g.fillRect(M, y, W - 2 * M, RH); font(11.5, 600); g.fillStyle = '#1d1d1f'; let x = M; cols.forEach(([c, w, a]) => { const t = clip(T(c), w - 12); g.textAlign = a === 'r' ? 'right' : 'left'; g.fillText(t, a === 'r' ? x + w - 6 : x + 6, y + 15); x += w; }); g.textAlign = 'left'; y += RH; };
+  const header = () => { font(11.5, 600); const hl = cols.map(([c, w]) => wrap(T(c), w - 12).slice(0, 2)); const HH = Math.max(...hl.map(l => l.length)) * 14 + 8; need(HH + RH); g.fillStyle = '#e9e9ee'; g.fillRect(M, y, W - 2 * M, HH); font(11.5, 600); g.fillStyle = '#1d1d1f'; let x = M; cols.forEach(([c, w, a], ci) => { g.textAlign = a === 'r' ? 'right' : 'left'; hl[ci].forEach((t, j) => g.fillText(clip(t, w - 12), a === 'r' ? x + w - 6 : x + 6, y + 15 + j * 14)); x += w; }); g.textAlign = 'left'; y += HH; };
   header();
   sum.forEach((s, i) => { if (y + RH > H - M) { np(); header(); } if (i % 2) { g.fillStyle = '#f7f7fa'; g.fillRect(M, y, W - 2 * M, RH); } font(11.5, 400); g.fillStyle = '#1d1d1f'; let x = M; cols.forEach(([c, w, a]) => { const v = s[c] == null ? '' : s[c]; g.textAlign = a === 'r' ? 'right' : 'left'; g.fillText(clip(v, w - 12), a === 'r' ? x + w - 6 : x + 6, y + 15); x += w; }); g.textAlign = 'left'; y += RH; });
   g.strokeStyle = '#d1d1d6'; g.beginPath(); g.moveTo(M, y); g.lineTo(W - M, y); g.stroke(); y += 28;
   need(60); font(15, 700); g.fillStyle = '#1d1d1f'; g.fillText(T('計算條件與資料來源'), M, y + 6); y += 24;
-  const kw = 190; [...document.querySelectorAll('#main table.conds tr')].forEach(tr => { const k = tr.querySelector('th').textContent.trim(), v = tr.querySelector('td').textContent.trim(); font(11.5, 400); const L = wrap(v, W - 2 * M - kw - 8); need(L.length * 16 + 6); font(11.5, 600); g.fillStyle = '#6e6e73'; g.fillText(clip(k, kw - 8), M, y + 10); font(11.5, 400); g.fillStyle = '#1d1d1f'; L.forEach((l, j) => g.fillText(l, M + kw, y + 10 + j * 16)); y += L.length * 16 + 6; });
+  const kw = 210; [...document.querySelectorAll('#main table.conds tr')].forEach(tr => { const k = tr.querySelector('th').textContent.trim(), v = tr.querySelector('td').textContent.trim(); font(11.5, 400); const L = wrap(v, W - 2 * M - kw - 8); font(11.5, 600); const K = wrap(k, kw - 12); const n = Math.max(L.length, K.length); need(n * 16 + 6); g.fillStyle = '#6e6e73'; K.forEach((l, j) => g.fillText(l, M, y + 10 + j * 16)); font(11.5, 400); g.fillStyle = '#1d1d1f'; L.forEach((l, j) => g.fillText(l, M + kw, y + 10 + j * 16)); y += n * 16 + 6; });
   y += 10; font(10.5, 400); g.fillStyle = '#6e6e73'; const disc = txt('#main .disc.pfoot'); if (disc) { const L = wrap(disc, W - 2 * M); need(L.length * 15 + 4); L.forEach(l => { g.fillText(l, M, y + 8); y += 15; }); }
   const n = pages.length; pages.forEach((c, i) => { const gg = c.getContext('2d'); gg.font = `400 10px ${FONT}`; gg.fillStyle = '#8e8e93'; gg.textAlign = 'right'; gg.fillText(`${i + 1} / ${n}`, W - M, H - 18); gg.textAlign = 'left'; });
   const jpgs = pages.map(c => { const b = atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; });
