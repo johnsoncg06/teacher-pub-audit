@@ -74,4 +74,11 @@ D = [
 ("連線不穩，{0} 秒後重試（{1}／3）…", "Unstable connection; retrying in {0} s ({1}/3)…", "接続が不安定です。{0} 秒後に再試行します（{1}／3）…", "연결이 불안정합니다. {0}초 후 재시도({1}/3)…", "Conexión inestable; reintentando en {0} s ({1}/3)…"),
 ("無法連線至 Clarivate，請確認網路連線。已完成 {0} 次請求並保留進度，可按「繼續取得」從中斷處接續。", "Cannot connect to Clarivate; please check your network. {0} requests are done and progress is kept; press “Resume” to continue from where it stopped.", "Clarivate に接続できません。ネットワーク接続を確認してください。{0} 回のリクエストが完了し、進行状況は保存されています。「続きを取得」で中断箇所から再開できます。", "Clarivate에 연결할 수 없습니다. 네트워크 연결을 확인하세요. {0}회 요청을 완료했고 진행 상황은 보존됩니다. ‘이어서 가져오기’로 중단된 곳부터 계속할 수 있습니다.", "No se puede conectar con Clarivate; comprueba la red. Se completaron {0} solicitudes y el progreso se conserva; pulsa «Reanudar» para continuar desde donde se detuvo."),
 ("伺服器暫時無法回應（HTTP {0}）。已完成 {1} 次請求並保留進度，可按「繼續取得」從中斷處接續。", "The server is temporarily not responding (HTTP {0}). {1} requests are done and progress is kept; press “Resume” to continue from where it stopped.", "サーバーが一時的に応答しません（HTTP {0}）。{1} 回のリクエストが完了し、進行状況は保存されています。「続きを取得」で中断箇所から再開できます。", "서버가 일시적으로 응답하지 않습니다(HTTP {0}). {1}회 요청을 완료했고 진행 상황은 보존됩니다. ‘이어서 가져오기’로 중단된 곳부터 계속할 수 있습니다.", "El servidor no responde temporalmente (HTTP {0}). Se completaron {1} solicitudes y el progreso se conserva; pulsa «Reanudar» para continuar desde donde se detuvo."),
+("匯出儀表板 PDF", "Export dashboard as PDF", "ダッシュボードを PDF で出力", "대시보드를 PDF로 내보내기", "Exportar el panel a PDF"),
+("排序方式", "Sort by", "並べ替え", "정렬 방식", "Ordenar por"),
+("照系所排序", "By department", "学科順", "학과순", "Por departamento"),
+("照論文數排序", "By number of papers", "論文数順", "논문 수순", "Por número de artículos"),
+("照Q1+Q2%數排序", "By Q1+Q2 share", "Q1+Q2 比率順", "Q1+Q2 비율순", "Por proporción Q1+Q2"),
+("已匯出儀表板 PDF", "Dashboard exported as PDF", "ダッシュボードを PDF で出力しました", "대시보드를 PDF로 내보냈습니다", "Panel exportado a PDF"),
+("匯出 PDF 失敗：{0}", "PDF export failed: {0}", "PDF の出力に失敗しました：{0}", "PDF 내보내기 실패: {0}", "Error al exportar el PDF: {0}"),
 ]

@@ -548,7 +548,16 @@ function parseApiResult(text, orgFiltered) {
   return { records: recs, pages, total };
 }
 
+// 彙總表排序：dept＝系所→篇數；papers＝論文數多→少；q12＝Q1+Q2 占比高→低（無論文者排最後）
+function sortSummary(sum, mode) {
+  const cmp = (a, b) => String(a['系所/學科']).localeCompare(String(b['系所/學科'])) || b['採計篇數'] - a['採計篇數'] || String(a['中文姓名']).localeCompare(String(b['中文姓名']));
+  const pct = s => (s['採計篇數'] ? (s.Q1 + s.Q2) / s['採計篇數'] : -1);
+  const f = mode === 'papers' ? (a, b) => b['採計篇數'] - a['採計篇數'] || cmp(a, b)
+    : mode === 'q12' ? (a, b) => pct(b) - pct(a) || b['採計篇數'] - a['採計篇數'] || cmp(a, b) : cmp;
+  return sum.slice().sort(f);
+}
+
 Object.assign(C, { buildApiQueries, apiScriptMac, apiScriptWin, parseApiResult, API_BASE, readCFB, readXLS, readXLSX, readTable, parseDelimited, decodeText, toCSV, wosRecords, expectedFromFilename, REQUIRED,
-  parseEnglishName, nameVariants, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, rosterFromTable });
+  parseEnglishName, nameVariants, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, sortSummary, rosterFromTable });
 if (typeof module !== 'undefined') module.exports = C; else root.Core = C;
 })(typeof window !== 'undefined' ? window : globalThis);

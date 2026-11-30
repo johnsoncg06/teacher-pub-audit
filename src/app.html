@@ -198,7 +198,7 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&am
 const STEPS = ['盤點範圍', '教師名單', '英文姓名', 'WoS 資料', '比對結果', '期刊品質', '人工審核', '報表'];
 const AFF_PRESETS = { '中國醫藥大學': 'China Med(?:ical)? Univ|Chinese Med Univ|China Med Coll' };
 const blank = () => ({ v: 2, step: 0, cfg: { org: '中國醫藥大學', college: '醫學院', year: new Date().getFullYear() - 1, docTypes: ['Article', 'Review'], aff: AFF_PRESETS['中國醫藥大學'], groupSize: 40, mode: 'web', apiOrg: 'China Medical University Taiwan', apiEdition: 'WOS+SCI,WOS+SSCI' },
-  teachers: [], files: [], jcrExtra: {}, jcrExtraInfo: '', decisions: {}, savedAt: null });
+  teachers: [], files: [], jcrExtra: {}, jcrExtraInfo: '', decisions: {}, reportSort: 'dept', savedAt: null });
 let S = blank();
 let ROWS = [], REC = [];
 let reviewFilter = { tid: '', mode: 'todo' }, rvIdx = 0;
@@ -236,6 +236,8 @@ const readBuf = f => f.arrayBuffer();
 
 /* ---------- 推導 ---------- */
 const JCR = () => Object.assign({}, window.JCR_BUILTIN || {}, S.jcrExtra || {});
+const SORTS = [['dept', '照系所排序'], ['papers', '照論文數排序'], ['q12', '照Q1+Q2%數排序']];
+const sortedSummary = () => Core.sortSummary(Core.summarize(S.teachers, ROWS, S.decisions, JCR()), S.reportSort || 'dept');
 function recompute() { const seen = new Set(); REC = []; S.files.forEach(f => f.recs.forEach(r => { const u = r['UT (Unique WOS ID)']; if (!seen.has(u)) { seen.add(u); REC.push(r); } })); ROWS = REC.length && S.teachers.length ? Core.matchPapers(S.teachers, REC, S.cfg.aff) : []; }
 const apiQueries = () => Core.buildApiQueries(S.teachers, { year: S.cfg.year, docTypes: S.cfg.docTypes, apiOrg: S.cfg.apiOrg });
 const queries = () => Core.buildQueries(S.teachers, { year: S.cfg.year, docTypes: S.cfg.docTypes, groupSize: S.cfg.groupSize });
@@ -486,16 +488,16 @@ ${shown.map((r, i) => { const t = tById(r.tid); const d = S.decisions[r.id]; ret
 </tbody></table></div>` : '<div style="padding:28px;text-align:center" class="small">此分類沒有項目。</div>'}</div>`; },
 
 // 7 報表
-() => { const sum = Core.summarize(S.teachers, ROWS, S.decisions, JCR()).sort((a, b) => (a['系所/學科'].localeCompare(b['系所/學科'])) || b['採計篇數'] - a['採計篇數']);
+() => { const sum = sortedSummary();
   const ut = new Set(ROWS.filter(r => Core.counted(r, S.decisions)).map(r => r.ut)); const tot = k => sum.reduce((a, b) => a + (b[k] || 0), 0); const todo = tot('待審核');
   const cols = [['系所/學科', ''], ...(sum.some(x => x['職稱']) ? [['職稱', '']] : []), ['中文姓名', ''], ['採計篇數', 'num'], ['Q1', 'num'], ['Q2', 'num'], ['Q3', 'num'], ['Q4', 'num'], ['Q1+Q2占比', 'num'], ['平均JIF', 'num'], ['最高JIF', 'num'], ['待審核', 'num']];
   return `${head(`${esc(S.cfg.college)} ${esc(S.cfg.year)} 年度論文統計`, `${esc(S.cfg.org)}｜資料來源：Web of Science Core Collection｜文獻類型：${esc(S.cfg.docTypes.join('、'))}`)}
 ${S.sample ? `<div class="note warn"><div>此為範例資料（全部為虛構），數字沒有任何實際意義。</div></div>` : ''}${todo ? `<div class="note warn noprint"><div>尚有 ${todo} 筆待審核，以下數字依預設規則計算。</div><button class="btn plain sm" data-go="6">前往審核</button></div>` : ''}
 <div class="stats"><div class="stat"><b>${ut.size}</b><span>採計論文（不重複）</span></div><div class="stat"><b>${sum.filter(s => s['採計篇數'] > 0).length}／${sum.length}</b><span>有採計論文的教師</span></div><div class="stat"><b>${tot('Q1')}</b><span>Q1 篇次</span></div><div class="stat"><b>${tot('Q1') + tot('Q2')}</b><span>Q1＋Q2 篇次</span></div></div>
 <div class="group noprint"><div class="hero-action"><div style="flex:1"><h2>匯出</h2><p class="sub" style="margin:0">CSV 檔可直接以 Excel 開啟。「篇次」指同一篇有多位本院教師時分別計算；採計論文總數已去除重複。</p></div></div>
-<div class="row" style="margin-top:12px"><button class="btn primary" data-act="expSum">教師彙總表</button><button class="btn" data-act="expRows">逐篇清單</button><button class="btn" data-act="expJournals">期刊對照表</button><button class="btn" data-act="expConds">計算條件</button><button class="btn" data-act="expCheck">抽查表（50 筆）</button><button class="btn" data-act="print">列印…</button><button class="btn" data-act="save">儲存專案檔…</button></div>
+<div class="row" style="margin-top:12px"><button class="btn primary" data-act="expSum">教師彙總表</button><button class="btn" data-act="expRows">逐篇清單</button><button class="btn" data-act="expJournals">期刊對照表</button><button class="btn" data-act="expPdf">匯出儀表板 PDF</button><button class="btn" data-act="expConds">計算條件</button><button class="btn" data-act="expCheck">抽查表（50 筆）</button><button class="btn" data-act="print">列印…</button><button class="btn" data-act="save">儲存專案檔…</button></div>
 <p class="small" style="margin:10px 0 0">抽查表隨機抽 50 筆系統判定，供人工逐筆查核；填完「對／錯」後，錯誤筆數除以 50 即為這份資料的誤判率估計。</p></div>
-<div class="group flush"><div class="list" style="max-height:none"><table class="sum"><thead><tr>${cols.map(([c, k]) => `<th class="${k}">${c}</th>`).join('')}</tr></thead><tbody>
+<div class="group flush"><div class="ghead noprint"><div class="row" style="justify-content:space-between"><div class="seg" role="tablist" aria-label="排序方式">${SORTS.map(([v, l]) => `<button role="tab" data-rsort="${v}" class="${(S.reportSort || 'dept') === v ? 'on' : ''}" aria-selected="${(S.reportSort || 'dept') === v}">${l}</button>`).join('')}</div></div></div><div class="list" style="max-height:none"><table class="sum"><thead><tr>${cols.map(([c, k]) => `<th class="${k}">${c}</th>`).join('')}</tr></thead><tbody>
 ${sum.map(s => `<tr>${cols.map(([c, k]) => `<td class="${k}" ${['系所/學科', '職稱', '中文姓名'].includes(c) ? 'translate="no"' : ''}>${esc(s[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
 <div class="group"><h2>計算條件與資料來源</h2><table class="conds"><tbody>${condsList().map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
 <p class="disc pfoot" style="margin-top:12px">免責聲明：本介面的英文、日文、韓文與西班牙文譯文由 AI 協助產生，尚未經母語人士審閱，僅供參考，不保證完全準確；與繁體中文原文有出入時，以繁體中文為準。教師姓名、系所、期刊名稱與統計數字為原始資料與計算結果，不受翻譯影響。</p></div>`; }
@@ -632,6 +634,62 @@ function sampleRows(n, seed) {
   return a.slice(0, n);
 }
 const fname = s => `${S.cfg.college}_${S.cfg.year}_${window.I18N ? I18N.t(s).replace(/\s+/g, '_') : s}.csv`;
+/* ---------- 儀表板匯出 PDF（直接以 canvas 繪製，不依賴外部函式庫） ---------- */
+function buildReportPDF() {
+  const T = x => (window.I18N ? I18N.t(x) : x); const W = 1123, H = 794, M = 44, SC = 2, FONT = '"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",sans-serif';
+  const txt = sel => { const e = document.querySelector(sel); return e ? e.textContent.trim() : ''; };
+  const sum = sortedSummary(); const sortLabel = T((SORTS.find(x => x[0] === (S.reportSort || 'dept')) || SORTS[0])[1]);
+  const cols = [['系所/學科', 250, 'l'], ...(sum.some(x => x['職稱']) ? [['職稱', 90, 'l']] : []), ['中文姓名', 100, 'l'], ['採計篇數', 70, 'r'], ['Q1', 46, 'r'], ['Q2', 46, 'r'], ['Q3', 46, 'r'], ['Q4', 46, 'r'], ['Q1+Q2占比', 82, 'r'], ['平均JIF', 66, 'r'], ['最高JIF', 66, 'r'], ['待審核', 60, 'r']];
+  const fixed = cols.slice(1).reduce((a, c) => a + c[1], 0); cols[0][1] = Math.max(120, W - 2 * M - fixed);
+  const pages = []; let cv, g, y;
+  const np = () => { cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC; g = cv.getContext('2d'); g.scale(SC, SC); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic'; pages.push(cv); y = M; };
+  const font = (sz, w) => { g.font = `${w || 400} ${sz}px ${FONT}`; };
+  const wrap = (t, mw) => { const out = []; String(t).split('\n').forEach(par => { let line = ''; for (const ch of par) { if (g.measureText(line + ch).width > mw && line) { out.push(line); line = ch; } else line += ch; } out.push(line); }); return out; };
+  const clip = (t, mw) => { t = String(t ?? ''); if (g.measureText(t).width <= mw) return t; while (t.length > 1 && g.measureText(t + '…').width > mw) t = t.slice(0, -1); return t + '…'; };
+  const need = h => { if (y + h > H - M) np(); };
+  np();
+  font(11, 400); g.fillStyle = '#6e6e73'; g.fillText(S.cfg.org, M, y + 10); y += 30;
+  font(24, 700); g.fillStyle = '#1d1d1f'; g.fillText(txt('#main h1'), M, y + 8); y += 26;
+  font(12, 400); g.fillStyle = '#6e6e73'; wrap(txt('#main .lede'), W - 2 * M).forEach(l => { g.fillText(l, M, y + 8); y += 17; }); y += 8;
+  if (S.sample) { font(12, 600); g.fillStyle = '#b25000'; g.fillText(T('此為範例資料（全部為虛構），數字沒有任何實際意義。'), M, y + 8); y += 22; }
+  const stats = [...document.querySelectorAll('#main .stats .stat')].map(e => [e.querySelector('b').textContent, e.querySelector('span').textContent]);
+  const bw = (W - 2 * M - 12 * (stats.length - 1)) / (stats.length || 1);
+  stats.forEach(([v, l], i) => { const x = M + i * (bw + 12); g.fillStyle = '#f2f2f7'; g.beginPath(); g.roundRect ? g.roundRect(x, y, bw, 64, 8) : g.rect(x, y, bw, 64); g.fill(); font(26, 700); g.fillStyle = '#1d1d1f'; g.fillText(v, x + 14, y + 33); font(11.5, 400); g.fillStyle = '#6e6e73'; g.fillText(clip(l, bw - 28), x + 14, y + 53); });
+  y += 64 + 20;
+  font(13, 600); g.fillStyle = '#1d1d1f'; g.fillText(`${T('排序方式')}：${sortLabel}`, M, y + 6); y += 18;
+  const RH = 22;
+  const header = () => { need(RH + RH); g.fillStyle = '#e9e9ee'; g.fillRect(M, y, W - 2 * M, RH); font(11.5, 600); g.fillStyle = '#1d1d1f'; let x = M; cols.forEach(([c, w, a]) => { const t = clip(T(c), w - 12); g.textAlign = a === 'r' ? 'right' : 'left'; g.fillText(t, a === 'r' ? x + w - 6 : x + 6, y + 15); x += w; }); g.textAlign = 'left'; y += RH; };
+  header();
+  sum.forEach((s, i) => { if (y + RH > H - M) { np(); header(); } if (i % 2) { g.fillStyle = '#f7f7fa'; g.fillRect(M, y, W - 2 * M, RH); } font(11.5, 400); g.fillStyle = '#1d1d1f'; let x = M; cols.forEach(([c, w, a]) => { const v = s[c] == null ? '' : s[c]; g.textAlign = a === 'r' ? 'right' : 'left'; g.fillText(clip(v, w - 12), a === 'r' ? x + w - 6 : x + 6, y + 15); x += w; }); g.textAlign = 'left'; y += RH; });
+  g.strokeStyle = '#d1d1d6'; g.beginPath(); g.moveTo(M, y); g.lineTo(W - M, y); g.stroke(); y += 28;
+  need(60); font(15, 700); g.fillStyle = '#1d1d1f'; g.fillText(T('計算條件與資料來源'), M, y + 6); y += 24;
+  const kw = 190; [...document.querySelectorAll('#main table.conds tr')].forEach(tr => { const k = tr.querySelector('th').textContent.trim(), v = tr.querySelector('td').textContent.trim(); font(11.5, 400); const L = wrap(v, W - 2 * M - kw - 8); need(L.length * 16 + 6); font(11.5, 600); g.fillStyle = '#6e6e73'; g.fillText(clip(k, kw - 8), M, y + 10); font(11.5, 400); g.fillStyle = '#1d1d1f'; L.forEach((l, j) => g.fillText(l, M + kw, y + 10 + j * 16)); y += L.length * 16 + 6; });
+  y += 10; font(10.5, 400); g.fillStyle = '#6e6e73'; const disc = txt('#main .disc.pfoot'); if (disc) { const L = wrap(disc, W - 2 * M); need(L.length * 15 + 4); L.forEach(l => { g.fillText(l, M, y + 8); y += 15; }); }
+  const n = pages.length; pages.forEach((c, i) => { const gg = c.getContext('2d'); gg.font = `400 10px ${FONT}`; gg.fillStyle = '#8e8e93'; gg.textAlign = 'right'; gg.fillText(`${i + 1} / ${n}`, W - M, H - 18); gg.textAlign = 'left'; });
+  const jpgs = pages.map(c => { const b = atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; });
+  return pdfFromJpegs(jpgs, cv.width, cv.height, W * 0.75, H * 0.75);
+}
+function pdfFromJpegs(jpgs, pw, ph, wpt, hpt) {
+  const enc = new TextEncoder(); const parts = []; const offs = []; let len = 0;
+  const put = d => { const u = typeof d === 'string' ? enc.encode(d) : d; parts.push(u); len += u.length; };
+  const obj = (id, head, stream) => { offs[id] = len; put(`${id} 0 obj\n${head}\n`); if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); } put('endobj\n'); };
+  const n = jpgs.length; put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Count ${n} /Kids [${jpgs.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
+  jpgs.forEach((j, i) => { const b = 3 + i * 3; const cs = `q ${wpt} 0 0 ${hpt} 0 0 cm /Im0 Do Q`;
+    obj(b, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wpt} ${hpt}] /Resources << /XObject << /Im0 ${b + 1} 0 R >> >> /Contents ${b + 2} 0 R >>`);
+    obj(b + 1, `<< /Type /XObject /Subtype /Image /Width ${pw} /Height ${ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>`, j);
+    obj(b + 2, `<< /Length ${cs.length} >>`, cs); });
+  const total = 3 + n * 3; const xr = len; put(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for (let i = 1; i < total; i++) put(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
+  const out = new Uint8Array(len); let o = 0; parts.forEach(u => { out.set(u, o); o += u.length; }); return out;
+}
+function savePdf(name, bytes) {
+  if (DESKTOP) { let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); window.pywebview.api.save_file_b64(name, btoa(bin)).then(r => { if (r && r.ok) toast('已儲存「' + r.path + '」'); else if (r && !r.cancelled) fail('無法儲存檔案：' + (r.message || '')); }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
 const ACT = {
   load: async () => { const [f] = await pick('.json'); if (!f) return; try { const o = JSON.parse(await f.text()); if (!o.cfg || !o.teachers) throw new Error('格式不符'); S = Object.assign(blank(), o); recompute(); save(); render(); toast('已開啟專案檔'); } catch (e) { fail('無法開啟：' + e.message); } },
   save: () => download(`論文盤點專案_${S.cfg.college}_${S.cfg.year}.json`, JSON.stringify(S), 'application/json'),
@@ -645,12 +703,13 @@ const ACT = {
   pickWoS: async () => { const f = await pick('.xls,.xlsx,.csv,.txt', true); f.length && importWoS(f); },
   pickJCR: async () => { const f = await pick('.csv,.xls,.xlsx,.txt', true); f.length && importJCR(f); },
   clearJCR: () => { S.jcrExtra = {}; S.jcrExtraInfo = ''; save(); render(); },
-  expSum: () => { const s = Core.summarize(S.teachers, ROWS, S.decisions, JCR()).sort((a, b) => a['系所/學科'].localeCompare(b['系所/學科']) || b['採計篇數'] - a['採計篇數']); download(fname('每位老師彙總'), Core.toCSV(s, Object.keys(s[0] || {}))); },
+  expSum: () => { const s = sortedSummary(); download(fname('每位老師彙總'), Core.toCSV(s, Object.keys(s[0] || {}))); },
   expRows: () => { const r = rowsExport(); download(fname('逐篇清單'), Core.toCSV(r, Object.keys(r[0] || {}))); },
   expJournals: () => { const J = JCR(); const m = {}; ROWS.filter(r => Core.counted(r, S.decisions)).forEach(r => { const q = Core.jcrLookup(r, J) || [null, '', '']; (m[r.journal] || (m[r.journal] = { '期刊': r.journal, 'JIF': q[0] ?? '', 'JCR分區': q[1], '中科院分區': q[2], 'ISSN': r.issn, 'eISSN': r.eissn, '採計篇次': 0 }))['採計篇次']++; });
     const L = Object.values(m).sort((a, b) => b['採計篇次'] - a['採計篇次']); download(fname('期刊對照表'), Core.toCSV(L, ['期刊', 'JIF', 'JCR分區', '中科院分區', 'ISSN', 'eISSN', '採計篇次'])); },
   print: () => { if (!DESKTOP) return window.print(); const html = '<!DOCTYPE html><html lang="zh-Hant" data-lang="' + (window.I18N ? I18N.lang : 'zh-TW') + '"><head><meta charset="utf-8"><title>' + esc(I18N.t(S.cfg.college + ' ' + S.cfg.year + ' 年度論文統計')) + '</title>' + document.querySelector('style').outerHTML + '<style>body{background:#fff}main{max-width:none;padding:16px}</style></head><body><main>' + $('#main').innerHTML + '</main><script>onload=function(){setTimeout(function(){print()},300)}<\/script></body></html>'; window.pywebview.api.open_print(html).then(() => toast('已在瀏覽器開啟報表，請從列印視窗輸出')); },
   sample: () => { if ((S.teachers.length || S.files.length) && !confirm('載入範例資料會取代目前的名單與論文資料。確定要繼續嗎？建議先儲存專案檔。')) return; const d = buildSample(); S = Object.assign(blank(), { step: 1, sample: true, teachers: d.teachers, files: [d.file], decisions: {} }); S.cfg = Object.assign(blank().cfg, { org: '示範大學', college: '示範學院', year: 2025, aff: 'Demo Univ', mode: 'web' }); reviewFilter = { tid: '', mode: 'todo' }; rvIdx = 0; recompute(); save(); render(); toast('已載入範例資料，請從左側逐步檢視'); },
+  expPdf: () => { try { const b = buildReportPDF(); savePdf(fname('儀表板').replace(/\.csv$/, '.pdf'), b); if (!DESKTOP) toast('已匯出儀表板 PDF'); } catch (e) { fail('匯出 PDF 失敗：' + e.message); } },
   expConds: () => download(fname('計算條件').replace(/\.csv$/, '.txt'), '\ufeff' + condsText()),
   expCheck: () => { const seed = +S.cfg.year || 1; const L = sampleRows(50, seed); const J = JCR(); const rows = L.map((r, i) => { const t = tById(r.tid); const q = Core.jcrLookup(r, J) || [null, '', '']; return { '序號': i + 1, '教師': t.zh, '系所': t.dept, '論文標題': r.title, '期刊': r.journal, '年份': r.year, 'DOI': r.doi || '', '論文上的作者寫法': r.wosName, '作者單位（WoS）': r.aff, '系統分類': TIER_SHORT[r.tier], '是否採計': Core.counted(r, S.decisions) ? '採計' : '不採計', 'JCR分區': q[1], '查核：系統判定是否正確（對／錯）': '', '查核：備註': '' }; });
     download(fname('抽查表') , Core.toCSV(rows, Object.keys(rows[0] || { '序號': 1 }))); toast(`已匯出 ${rows.length} 筆抽查表（隨機種子 ${seed}，同一份資料每次相同）`); },
@@ -670,6 +729,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (a && ACT[a.dataset.act]) return ACT[a.dataset.act]();
   const cq = e.target.closest('[data-copyq]'); if (cq) return copy(queries()[+cq.dataset.copyq - 1].query);
   const rm = e.target.closest('[data-rmfile]'); if (rm) { const f = S.files.splice(+rm.dataset.rmfile, 1)[0]; recompute(); save(); render(); return toast('已移除 ' + f.name); }
+  const rs = e.target.closest('[data-rsort]'); if (rs) { S.reportSort = rs.dataset.rsort; save(); return render(); }
   const wm = e.target.closest('[data-wmode]'); if (wm) { S.cfg.mode = wm.dataset.wmode; save(); return render(); }
   const md = e.target.closest('[data-mode]'); if (md) { reviewFilter.mode = md.dataset.mode; return render(); }
   const bk = e.target.closest('[data-bulk]'); if (bk) { const L = reviewList().filter(r => !S.decisions[r.id]); if (!L.length) return; const lab = bk.dataset.bulk === 'yes' ? '本人' : '非本人'; if (!confirm(`確定要將目前列表中尚未標記的 ${L.length} 筆全部標為「${lab}」嗎？之後仍可逐筆更正。`)) return; L.forEach(r => S.decisions[r.id] = bk.dataset.bulk); save(); render(); return toast(`已標記 ${L.length} 筆`); }

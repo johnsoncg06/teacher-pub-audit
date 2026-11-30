@@ -174,6 +174,21 @@ class Api:
             f.write(content)
         return {"ok": True, "path": path}
 
+    def save_file_b64(self, name, b64):
+        import base64
+        import webview
+        try:
+            path = self.window.create_file_dialog(webview.SAVE_DIALOG, save_filename=name)
+        except Exception as e:
+            return {"ok": False, "message": str(e)}
+        if not path:
+            return {"ok": False, "cancelled": True}
+        if isinstance(path, (list, tuple)):
+            path = path[0]
+        with open(path, "wb") as f:
+            f.write(base64.b64decode(b64))
+        return {"ok": True, "path": path}
+
     def open_print(self, html_text):
         fd, path = tempfile.mkstemp(suffix=".html", prefix="論文盤點報表_")
         with os.fdopen(fd, "w", encoding="utf-8") as f:
