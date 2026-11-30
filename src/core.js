@@ -254,6 +254,8 @@ function nameVariants(raw) {
   }
   return [...forms].sort();
 }
+// 嚴格比對用：保留姓與名的字母順序（nameKey 只比字母組成，會讓字母相同的不同人撞在一起）
+function strictForms(raw) { const p = parseEnglishName(raw); if (!p) return []; const L = x => x.toLowerCase().replace(/[^a-z]/g, ''); return [L(p.sur) + L(p.given), L(p.given) + L(p.sur)]; }
 const nameKey = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '').split('').sort().join('');
 
 /* ---------- 檢索式 ---------- */
@@ -288,7 +290,8 @@ function matchPapers(teachers, records, affRegex) {
     const authors = fn.split(';').map(x => x.trim());
     const ad = parseAddresses(p['Addresses']);
     authors.forEach((a, i) => {
-      const ts = T[nameKey(a)]; if (!ts) return;
+      let ts = T[nameKey(a)]; if (!ts) return;
+      if (ts.length > 1) { const sa = strictForms(a); const f = ts.filter(t => strictForms(t.en).some(x => sa.includes(x))); if (f.length) ts = f; }   // 字母相同但寫法不同的不同人（如 Chi-Yuan Li 與 Yi-Chuan Li）
       const addrs = ad[a] || [];
       let tier;
       if (p._org) tier = TIER.ORG;
@@ -361,7 +364,7 @@ function rosterFromTable(table) {
   if (hi < 0) throw new Error('名單需要「中文姓名」欄位（可下載範本）');
   const h = table[hi].map(x => String(x || '').trim());
   const ci = (...res) => { for (const re of res) { const i = h.findIndex(x => re.test(x)); if (i >= 0) return i; } return -1; };
-  const iZ = ci(/^中文姓名$/, /姓名/), iE = ci(/英文/), iD = ci(/系所|學科|單位|系/), iT = ci(/職稱/), iC = ci(/學院/), iN = ci(/備註/), iConf = ci(/可信度|信心/);
+  const iZ = ci(/^中文姓名$/, /姓名/), iE = ci(/英文/), iD = ci(/系所|學科|單位|系/), iT = ci(/職稱|職務/), iC = ci(/學院/), iN = ci(/備註/), iConf = ci(/可信度|信心/);
   const out = [];
   table.slice(hi + 1).forEach((r, k) => {
     const zh = String(r[iZ] || '').trim(); if (!zh) return;
@@ -369,6 +372,10 @@ function rosterFromTable(table) {
     const en = iE >= 0 ? String(r[iE] || '').trim() : '';
     out.push({ id: 't' + (k + 1), college: iC >= 0 ? String(r[iC] || '') : '', dept: iD >= 0 ? String(r[iD] || '') : '', title: iT >= 0 ? String(r[iT] || '') : '', zh, en, note: iN >= 0 ? String(r[iN] || '') : '', conf, include: !!en && !/^低/.test(conf) });
   });
+  if (iC < 0 && out.length) {   // 沒有「學院」欄、單位名稱前面帶學院名時（如「醫學院生物醫學研究所」），拆出學院
+    const ok = out.map(t => t.dept.match(/^(.{1,12}?學院)(.+)$/)).filter(Boolean); const c = ok.length ? ok[0][1] : '';
+    if (c && ok.filter(m => m[1] === c).length >= out.length * 0.9) out.forEach(t => { if (t.dept.startsWith(c) && t.dept.length > c.length) { t.college = c; t.dept = t.dept.slice(c.length); } });
+  }
   return out;
 }
 
