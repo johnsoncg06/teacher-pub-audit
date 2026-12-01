@@ -83,4 +83,12 @@ D = [
 ("匯出 PDF 失敗：{0}", "PDF export failed: {0}", "PDF の出力に失敗しました：{0}", "PDF 내보내기 실패: {0}", "Error al exportar el PDF: {0}"),
 ("Q1+Q2 占比", "Q1+Q2 share", "Q1+Q2 比率", "Q1+Q2 비율", "Proporción Q1+Q2"),
 ("（Q1 篇數＋Q2 篇數）÷ 採計篇數；查無分區的論文計入分母；期刊屬多個學科時取最佳分區", "(Q1 papers + Q2 papers) ÷ counted papers; papers with no quartile are included in the denominator; for journals in several categories the best quartile is used", "（Q1 の件数＋Q2 の件数）÷ 集計対象論文数。分区不明の論文も分母に含めます。複数分野に属するジャーナルは最も良い分区を採用します", "(Q1 편수 + Q2 편수) ÷ 집계 논문 수. 분위가 없는 논문도 분모에 포함하며, 여러 분야에 속한 저널은 가장 높은 분위를 사용합니다", "(artículos Q1 + artículos Q2) ÷ artículos contabilizados; los artículos sin cuartil se incluyen en el denominador; en revistas de varias categorías se usa el mejor cuartil"),
+("展開論文清單", "Show paper list", "論文リストを展開", "논문 목록 펼치기", "Mostrar lista de artículos"),
+("沒有抓到這位老師的論文。", "No papers were retrieved for this faculty member.", "この教員の論文は取得されていません。", "이 교원의 논문이 수집되지 않았습니다.", "No se recuperaron artículos de este profesor."),
+("共抓到 {0} 筆（採計 {1} 筆，不採計 {2} 筆）", "{0} records retrieved ({1} counted, {2} not counted)", "{0} 件を取得（集計 {1} 件、集計外 {2} 件）", "총 {0}건 수집(집계 {1}건, 미집계 {2}건)", "{0} registros recuperados ({1} contabilizados, {2} no contabilizados)"),
+("論文標題", "Paper title", "論文タイトル", "논문 제목", "Título del artículo"),
+("年", "Year", "年", "연도", "Año"),
+("分區／JIF", "Quartile / JIF", "分区／JIF", "분위/JIF", "Cuartil / JIF"),
+("在 WoS 開啟", "Open in WoS", "WoS で開く", "WoS에서 열기", "Abrir en WoS"),
+("判定", "Match result", "判定", "판정", "Resultado"),
 ]

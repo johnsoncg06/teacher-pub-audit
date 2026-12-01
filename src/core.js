@@ -349,7 +349,7 @@ function summarize(teachers, rows, decisions, jcr) {
     const q = u.map(r => (jcrLookup(r, jcr) || [null, ''])[1]);
     const jif = u.map(r => (jcrLookup(r, jcr) || [null])[0]).filter(x => x != null);
     const cnt = k => q.filter(x => x === k).length;
-    return { '系所/學科': t.dept, '職稱': t.title, '中文姓名': t.zh, '英文姓名': t.en,
+    const rec = { '系所/學科': t.dept, '職稱': t.title, '中文姓名': t.zh, '英文姓名': t.en,
       '採計篇數': u.length,
       '其中確定掛本校': u.filter(r => r.tier === TIER.YES && decisions[r.id] !== 'yes').length,
       '其中機構相符(API)': u.filter(r => r.tier === TIER.ORG && decisions[r.id] !== 'yes').length,
@@ -362,6 +362,8 @@ function summarize(teachers, rows, decisions, jcr) {
       'JIF總和': jif.length ? Math.round(jif.reduce((a, b) => a + b, 0) * 10) / 10 : '',
       '未採計(同名/排除)': L.filter(r => !counted(r, decisions)).length,
       '待審核': L.filter(r => (r.tier === TIER.SUSPECT || r.tier === TIER.UNKNOWN) && !decisions[r.id]).length };
+    Object.defineProperty(rec, 'tid', { value: t.id, enumerable: false });
+    return rec;
   });
 }
 

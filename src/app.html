@@ -126,6 +126,8 @@ tbody tr:nth-child(even) td{background:var(--surface2)}
 tr:last-child td{border-bottom:0}
 td input[type=text]{min-height:26px;padding:3px 8px}
 .sum td{white-space:nowrap}
+.tx{font:inherit;font-weight:600;border:0;background:none;color:var(--accent,#0a66d6);cursor:pointer;padding:0;text-align:left}.tx:hover{text-decoration:underline}.tx .car{display:inline-block;width:14px;color:var(--label2);transition:transform .15s}.tx[aria-expanded=true] .car{transform:rotate(90deg)}
+.sum td.tdet{white-space:normal;background:var(--surface2)!important;padding:10px 16px 14px 34px}.pt{font-size:12.5px}.pt td,.pt th{padding:6px 10px;white-space:normal;position:static}.pt tr.no td{color:var(--label2)}.pt td:last-child,.pt td:nth-last-child(2),.pt td:nth-child(3){white-space:nowrap}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .q{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;color:var(--label2);background:var(--fill2);padding:8px 10px;border-radius:6px;max-height:62px;overflow:hidden;word-break:break-all}
 .qrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--sep2)} .qrow:last-child{border:0}
@@ -236,6 +238,17 @@ const readBuf = f => f.arrayBuffer();
 
 /* ---------- 推導 ---------- */
 const JCR = () => Object.assign({}, window.JCR_BUILTIN || {}, S.jcrExtra || {});
+let reportOpen = new Set();
+const wosUrl = ut => 'https://www.webofscience.com/api/gateway?GWVersion=2&SrcApp=teacher-pub-audit&SrcAuth=WosAPI&DestApp=WOS_CPL&DestLinkType=FullRecord&KeyUT=' + encodeURIComponent(ut);
+function paperDetail(tid, ncol) {
+  const J = JCR(); const L = ROWS.filter(r => r.tid === tid).map(r => ({ r, c: Core.counted(r, S.decisions) }))
+    .sort((a, b) => (b.c - a.c) || String(b.r.year).localeCompare(String(a.r.year)) || a.r.tier - b.r.tier);
+  if (!L.length) return `<tr class="det"><td class="tdet" colspan="${ncol}"><span class="small">沒有抓到這位老師的論文。</span></td></tr>`;
+  const nc = L.filter(x => x.c).length;
+  return `<tr class="det"><td class="tdet" colspan="${ncol}"><p class="small" style="margin:0 0 6px">共抓到 ${L.length} 筆（採計 ${nc} 筆，不採計 ${L.length - nc} 筆）</p>
+<table class="pt"><thead><tr><th>論文標題</th><th>期刊</th><th>年</th><th>分區／JIF</th><th>判定</th><th>採計</th><th>WoS</th></tr></thead><tbody>${L.map(({ r, c }) => { const q = Core.jcrLookup(r, J) || [null, '', '']; const d = S.decisions[r.id];
+    return `<tr class="${c ? '' : 'no'}"><td translate="no">${esc(r.title)}</td><td translate="no">${esc(r.journal)}</td><td>${esc(r.year)}</td><td>${esc(q[1] || '—')}${q[0] != null ? ' / ' + esc(q[0]) : ''}</td><td>${TIER_SHORT[r.tier]}${d ? '，' + (d === 'yes' ? '本人' : '非本人') : ''}</td><td>${c ? '採計' : '不採計'}</td><td><a href="${esc(wosUrl(r.ut))}" target="_blank" rel="noopener" data-ext>在 WoS 開啟</a></td></tr>`; }).join('')}</tbody></table></td></tr>`;
+}
 const SORTS = [['dept', '照系所排序'], ['papers', '照論文數排序'], ['q12', '照Q1+Q2%數排序']];
 const sortedSummary = () => Core.sortSummary(Core.summarize(S.teachers, ROWS, S.decisions, JCR()), S.reportSort || 'dept');
 function recompute() { const seen = new Set(); REC = []; S.files.forEach(f => f.recs.forEach(r => { const u = r['UT (Unique WOS ID)']; if (!seen.has(u)) { seen.add(u); REC.push(r); } })); ROWS = REC.length && S.teachers.length ? Core.matchPapers(S.teachers, REC, S.cfg.aff) : []; }
@@ -498,7 +511,7 @@ ${S.sample ? `<div class="note warn"><div>此為範例資料（全部為虛構�
 <div class="row" style="margin-top:12px"><button class="btn primary" data-act="expSum">教師彙總表</button><button class="btn" data-act="expRows">逐篇清單</button><button class="btn" data-act="expJournals">期刊對照表</button><button class="btn" data-act="expPdf">匯出儀表板 PDF</button><button class="btn" data-act="expConds">計算條件</button><button class="btn" data-act="expCheck">抽查表（50 筆）</button><button class="btn" data-act="print">列印…</button><button class="btn" data-act="save">儲存專案檔…</button></div>
 <p class="small" style="margin:10px 0 0">抽查表隨機抽 50 筆系統判定，供人工逐筆查核；填完「對／錯」後，錯誤筆數除以 50 即為這份資料的誤判率估計。</p></div>
 <div class="group flush"><div class="ghead noprint"><div class="row" style="justify-content:space-between"><div class="seg" role="tablist" aria-label="排序方式">${SORTS.map(([v, l]) => `<button role="tab" data-rsort="${v}" class="${(S.reportSort || 'dept') === v ? 'on' : ''}" aria-selected="${(S.reportSort || 'dept') === v}">${l}</button>`).join('')}</div></div></div><div class="list" style="max-height:none"><table class="sum"><thead><tr>${cols.map(([c, k]) => `<th class="${k}">${c}</th>`).join('')}</tr></thead><tbody>
-${sum.map(s => `<tr>${cols.map(([c, k]) => `<td class="${k}" ${['系所/學科', '職稱', '中文姓名'].includes(c) ? 'translate="no"' : ''}>${esc(s[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+${sum.map(s => { const open = reportOpen.has(s.tid); return `<tr>${cols.map(([c, k]) => c === '中文姓名' ? `<td translate="no"><button class="tx" data-tx="${esc(s.tid)}" aria-expanded="${open}" title="展開論文清單"><span class="car">▸</span>${esc(s[c])}</button></td>` : `<td class="${k}" ${['系所/學科', '職稱'].includes(c) ? 'translate="no"' : ''}>${esc(s[c])}</td>`).join('')}</tr>${open ? paperDetail(s.tid, cols.length) : ''}`; }).join('')}</tbody></table></div></div>
 <div class="group"><h2>計算條件與資料來源</h2><table class="conds"><tbody>${condsList().map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
 <p class="disc pfoot" style="margin-top:12px">免責聲明：本介面的英文、日文、韓文與西班牙文譯文由 AI 協助產生，尚未經母語人士審閱，僅供參考，不保證完全準確；與繁體中文原文有出入時，以繁體中文為準。教師姓名、系所、期刊名稱與統計數字為原始資料與計算結果，不受翻譯影響。</p></div>`; }
 ];
@@ -730,6 +743,8 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (a && ACT[a.dataset.act]) return ACT[a.dataset.act]();
   const cq = e.target.closest('[data-copyq]'); if (cq) return copy(queries()[+cq.dataset.copyq - 1].query);
   const rm = e.target.closest('[data-rmfile]'); if (rm) { const f = S.files.splice(+rm.dataset.rmfile, 1)[0]; recompute(); save(); render(); return toast('已移除 ' + f.name); }
+  const ex = e.target.closest('a[data-ext], a[href^="http"]'); if (ex && DESKTOP) { e.preventDefault(); return window.pywebview.api.open_url(ex.href); }
+  const tx = e.target.closest('[data-tx]'); if (tx) { const id = tx.dataset.tx; reportOpen.has(id) ? reportOpen.delete(id) : reportOpen.add(id); return render(); }
   const rs = e.target.closest('[data-rsort]'); if (rs) { S.reportSort = rs.dataset.rsort; save(); return render(); }
   const wm = e.target.closest('[data-wmode]'); if (wm) { S.cfg.mode = wm.dataset.wmode; save(); return render(); }
   const md = e.target.closest('[data-mode]'); if (md) { reviewFilter.mode = md.dataset.mode; return render(); }
