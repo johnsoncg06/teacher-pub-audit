@@ -8,7 +8,7 @@ A desktop app for auditing faculty members' annual publications in Web of Scienc
 
 **Translation disclaimer**: the English, Japanese, Korean and Spanish interface translations were produced with AI assistance and have not been reviewed by native speakers. They are for reference only and their accuracy is not guaranteed; if they differ from the Traditional Chinese original, the Traditional Chinese prevails. A notice with this text is shown in the app and in the report whenever a non-Chinese language is selected.
 
-**First time**: on step 1 press “Load sample data” to go through the whole workflow in about five minutes with a fictitious roster and publication data. Manual review supports shortcuts (↑↓ move, Y same person, N different person, U clear) and bulk marking; the report can export the “calculation conditions” and a 50-item “spot-check sheet” for estimating the misjudgment rate of your data.
+**First time**: on step 1 press “Load sample data” to go through the whole workflow in about five minutes with a fictitious roster and publication data. Manual review supports shortcuts (↑↓ move, Y same person, N different person, U clear) and bulk marking; the report can export the “calculation conditions” and a 50-item “spot-check sheet” for estimating the misjudgment rate of your data. The report can be sorted by department, number of papers or Q1+Q2 share (the summary CSV and the PDF follow the current order) and exported with one click as a dashboard PDF. Click a faculty name to expand all papers retrieved for that person, including those not counted, each with an “Open in WoS” link (needs an internet connection and WoS access).
 
 **Authors**: Chiang Kuei-Hung (Medical Informatics, Year 3, Class A) and Yeh Jui-Ying (Medicine, Year 2, Class B), China Medical University, Taiwan
 
@@ -17,7 +17,7 @@ A desktop app for auditing faculty members' annual publications in Web of Scienc
 - Retrieves Article and Review records from the Web of Science Core Collection, either through the Starter API inside the app or by importing files exported from the WoS website (.xls, .xlsx, .csv, .txt)
 - Matches papers to faculty members by name and affiliation, and flags possible same-name authors for manual review
 - Adds each journal's Journal Impact Factor (JIF) and JCR quartile (Q1–Q4); an official JCR export can be imported to replace the built-in data
-- Exports per-faculty summaries, per-paper lists and journal tables as CSV, and prints an A4 landscape report to PDF
+- Exports per-faculty summaries, per-paper lists and journal tables as CSV, sorts the report by department, number of papers or Q1+Q2 share, and exports the whole dashboard directly as an A4 landscape PDF
 - All data stays on the user's computer; projects can be saved as .json files and opened on Mac or Windows
 
 ## Download the latest version
@@ -33,11 +33,11 @@ Not sure which Mac you have? Apple menu → "About This Mac": choose Apple silic
 
 ## User manual
 
-- [**Read the illustrated manual online**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 30 pages, opens directly on GitHub; Traditional Chinese)
+- [**Read the illustrated manual online**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 32 pages, opens directly on GitHub; Traditional Chinese)
 - [**Download the manual (PDF)**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) (published with each release)
 - Inside the app, "說明與常見問題" (Help & FAQ; ⌘? or Ctrl+?, F1) offers the same content with search
 
-The manual covers installation, an illustrated walkthrough of all eight steps, applying for a WoS account and Starter API key, the two ways to get data (API inside the app or WoS web export), report fields, data storage, updating and uninstalling, and 57 FAQs. It is currently available in Traditional Chinese only.
+The manual covers installation, an illustrated walkthrough of all eight steps, applying for a WoS account and Starter API key, the two ways to get data (API inside the app or WoS web export), report fields, data storage, updating and uninstalling, and 63 FAQs. It is currently available in Traditional Chinese only.
 
 **Workflow**
 
@@ -50,7 +50,7 @@ The manual covers installation, an illustrated walkthrough of all eight steps, a
 | 5 Matching | Papers are matched by author and affiliation; possible same-name authors are flagged |
 | 6 Journal quality | JIF and JCR quartile (Q1–Q4) are added by ISSN; an official JCR export can be imported |
 | 7 Manual review | Confirm whether each flagged paper belongs to the faculty member |
-| 8 Report | Export per-faculty summaries, per-paper lists and journal tables, or print to PDF |
+| 8 Report | Sort by department / number of papers / Q1+Q2 share; click a name to expand all retrieved papers with WoS links; export summaries, per-paper lists, journal tables, calculation conditions, a spot-check sheet, or the whole dashboard as PDF |
 
 ## Building from source (developers)
 Every push of app-related files to `main` triggers a GitHub Actions build and publishes it to Releases:

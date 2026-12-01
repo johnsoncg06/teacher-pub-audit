@@ -8,7 +8,7 @@ Una aplicación de escritorio para revisar las publicaciones anuales del profeso
 
 **Aviso legal sobre las traducciones**: las traducciones de la interfaz al inglés, japonés, coreano y español se han elaborado con ayuda de IA y no han sido revisadas por hablantes nativos. Son solo orientativas y no se garantiza su exactitud; si difieren del original en chino tradicional, prevalece el original. Al elegir un idioma distinto del chino tradicional, la aplicación y el informe muestran este aviso.
 
-**Primer uso**: en el paso 1, pulsa «Cargar datos de ejemplo» para recorrer todo el flujo en unos cinco minutos con una lista y datos de publicaciones ficticios. La revisión manual admite atajos (↑↓ mover, Y es la persona, N otra persona, U quitar marca) y marcado en bloque; el informe permite exportar las «condiciones de cálculo» y una «hoja de muestreo» de 50 elementos para estimar la tasa de error de tus datos.
+**Primer uso**: en el paso 1, pulsa «Cargar datos de ejemplo» para recorrer todo el flujo en unos cinco minutos con una lista y datos de publicaciones ficticios. La revisión manual admite atajos (↑↓ mover, Y es la persona, N otra persona, U quitar marca) y marcado en bloque; el informe permite exportar las «condiciones de cálculo» y una «hoja de muestreo» de 50 elementos para estimar la tasa de error de tus datos. El informe se puede ordenar por departamento, número de artículos o proporción Q1+Q2 (el CSV de resumen y el PDF siguen el orden actual) y exportar con un clic como PDF del panel. Al pulsar el nombre de un docente se despliegan todos los artículos recuperados de esa persona, incluidos los no contabilizados, cada uno con un enlace «Abrir en WoS» (requiere conexión a internet y acceso a WoS).
 
 **Autores**: Chiang Kuei-Hung (Informática Médica, 3.er curso, grupo A) y Yeh Jui-Ying (Medicina, 2.º curso, grupo B), Universidad Médica de China (China Medical University), Taiwán
 
@@ -17,7 +17,7 @@ Una aplicación de escritorio para revisar las publicaciones anuales del profeso
 - Obtiene registros de tipo Article y Review de la Colección Principal de Web of Science, ya sea mediante la API Starter dentro de la aplicación o importando archivos exportados desde el sitio web de WoS (.xls, .xlsx, .csv, .txt)
 - Empareja los artículos con el profesorado por nombre y afiliación, y marca para revisión manual a los autores que podrían ser homónimos
 - Añade a cada revista su Factor de Impacto (JIF) y su cuartil JCR (Q1–Q4); se puede importar una exportación oficial de JCR para sustituir los datos incorporados
-- Exporta en CSV los resúmenes por docente, las listas por artículo y las tablas de revistas, e imprime un informe en A4 apaisado a PDF
+- Exporta en CSV los resúmenes por docente, las listas por artículo y las tablas de revistas, ordena el informe por departamento, número de artículos o proporción Q1+Q2, y exporta todo el panel directamente como PDF en A4 apaisado
 - Todos los datos permanecen en el ordenador del usuario; los proyectos se pueden guardar como archivos .json y abrir tanto en Mac como en Windows
 
 ## Descargar la última versión
@@ -33,11 +33,11 @@ Una aplicación de escritorio para revisar las publicaciones anuales del profeso
 
 ## Manual de usuario
 
-- [**Leer el manual ilustrado en línea**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 30 páginas, se abre directamente en GitHub; chino tradicional)
+- [**Leer el manual ilustrado en línea**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 32 páginas, se abre directamente en GitHub; chino tradicional)
 - [**Descargar el manual (PDF)**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) (se publica con cada versión)
 - Dentro de la aplicación, «說明與常見問題» (Ayuda y preguntas frecuentes; ⌘? o Ctrl+?, F1) ofrece el mismo contenido con búsqueda
 
-El manual cubre la instalación, un recorrido ilustrado por los ocho pasos, cómo solicitar una cuenta de WoS y una clave de la API Starter, las dos formas de obtener datos (API dentro de la aplicación o exportación desde la web de WoS), los campos del informe, el almacenamiento de datos, la actualización y la desinstalación, y 57 preguntas frecuentes. Por ahora solo está disponible en chino tradicional.
+El manual cubre la instalación, un recorrido ilustrado por los ocho pasos, cómo solicitar una cuenta de WoS y una clave de la API Starter, las dos formas de obtener datos (API dentro de la aplicación o exportación desde la web de WoS), los campos del informe, el almacenamiento de datos, la actualización y la desinstalación, y 63 preguntas frecuentes. Por ahora solo está disponible en chino tradicional.
 
 **Flujo de trabajo**
 
@@ -50,7 +50,7 @@ El manual cubre la instalación, un recorrido ilustrado por los ocho pasos, cóm
 | 5 Emparejamiento | Los artículos se emparejan por autor y afiliación; los posibles homónimos quedan marcados |
 | 6 Calidad de las revistas | Se añaden el JIF y el cuartil JCR (Q1–Q4) por ISSN; se puede importar un archivo oficial de JCR |
 | 7 Revisión manual | Confirmar si cada artículo marcado pertenece al docente |
-| 8 Informe | Exportar resúmenes por docente, listas por artículo y tablas de revistas, o imprimir a PDF |
+| 8 Informe | Ordenar por departamento / número de artículos / proporción Q1+Q2; al pulsar un nombre se despliegan todos los artículos recuperados con enlace a WoS; exportar resúmenes, listas, tablas de revistas, condiciones de cálculo, hoja de muestreo o todo el panel en PDF |
 
 ## Compilar desde el código fuente (desarrolladores)
 Cada vez que se suben a `main` archivos relacionados con la aplicación, GitHub Actions la compila y la publica en Releases:
