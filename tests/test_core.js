@@ -57,4 +57,23 @@ console.log('JCR 多學科取最佳分區');
   check('缺 JIF 時保留另一筆的 JIF', C.mergeJCR([null, 'Q1', ''], [2.5, 'Q3', 'Q2']).join() === '2.5,Q1,Q2');
 }
 
+{
+  console.log('全大寫姓名與正常大小寫皆可比對');
+  const T = [{ id: 'c1', zh: '王示範', en: 'Wang, Shih-Fan', include: true }, { id: 'c2', zh: '李大寫', en: 'LEE, CHI-YUAN', include: true }];
+  const caps = (ut, names, addr) => rec(ut, names, addr);
+  const rs = [
+    caps('C1', 'WANG, SHIH-FAN', '[WANG, SHIH-FAN] DEMO UNIV, TAICHUNG'),
+    caps('C2', 'Wang, Shih-Fan', '[Wang, Shih-Fan] Demo Univ, Taichung'),
+    caps('C3', 'WANG, SHIHFAN', '[WANG, SHIHFAN] DEMO UNIV, TAICHUNG'),
+    caps('C4', 'Lee, Chi-Yuan', '[Lee, Chi-Yuan] Demo Univ, Taichung'),
+    caps('C5', 'LEE, CHI-YUAN', '[LEE, CHI-YUAN] DEMO UNIV, TAICHUNG'),
+  ];
+  const R = C.matchPapers(T, rs, 'Demo Univ');
+  const hit = (id, ut) => R.some(r => r.tid === id && r.ut === ut && r.tier <= 1);
+  check('全大寫作者比對到正常名冊', hit('c1', 'C1') && hit('c1', 'C2') && hit('c1', 'C3'), R.map(r => [r.tid, r.ut, r.tier]));
+  check('名冊為全大寫也能比對正常大小寫作者', hit('c2', 'C4') && hit('c2', 'C5'));
+  check('檢索式不受大小寫影響', JSON.stringify(C.buildQueries([{ ...T[0] }], { year: 2025 })) === JSON.stringify(C.buildQueries([{ ...T[0], en: 'WANG, SHIH-FAN' }], { year: 2025 })));
+  check('全大寫與正常寫法的比對鍵相同', C.nameKey('CHEN, PEI-CHUN') === C.nameKey('Chen, Pei-Chun') && JSON.stringify(C.nameVariants('PEI-CHUN CHEN')) === JSON.stringify(C.nameVariants('Pei-Chun Chen')));
+}
+
 done();
