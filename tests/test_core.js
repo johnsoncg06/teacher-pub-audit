@@ -76,4 +76,17 @@ console.log('JCR 多學科取最佳分區');
   check('全大寫與正常寫法的比對鍵相同', C.nameKey('CHEN, PEI-CHUN') === C.nameKey('Chen, Pei-Chun') && JSON.stringify(C.nameVariants('PEI-CHUN CHEN')) === JSON.stringify(C.nameVariants('Pei-Chun Chen')));
 }
 
+{
+  console.log('不重複論文分區統計（Q1+Q2 不得大於總數）');
+  const T = [{ id: 'a', zh: '甲', en: 'Wang, Shih-Fan', include: true }, { id: 'b', zh: '乙', en: 'Lee, A', include: true }];
+  const mk = (ut, issn) => ({ ...rec(ut, 'Wang, Shih-Fan; Lee, A', '[Wang, Shih-Fan; Lee, A] Demo Univ, Taichung'), ISSN: issn });
+  const rows = C.matchPapers(T, [mk('P1', '1111-1111'), mk('P2', '2222-2222'), mk('P3', '3333-3333')], 'Demo Univ');
+  const jcr = { '1111-1111': [5, 'Q1', ''], '2222-2222': [2, 'Q2', ''] };
+  const sum = C.summarize(T, rows, {}, jcr); const pq = C.paperQuartiles(rows, {}, jcr);
+  check('兩位教師共同的 3 篇：篇次 6、不重複 3', sum.reduce((a, b) => a + b['採計篇數'], 0) === 6 && pq.total === 3, [sum.map(x => x['採計篇數']), pq]);
+  check('不重複 Q1=1、Q2=1、無分區=1', pq.Q1 === 1 && pq.Q2 === 1 && pq.none === 1 && pq.q12 === 2 && pq.q12pct === '67%', pq);
+  check('Q1+Q2 不大於總數', pq.q12 <= pq.total);
+  check('各教師列加總為篇次（會大於不重複）', sum.reduce((a, b) => a + b.Q1 + b.Q2, 0) === 4);
+}
+
 done();

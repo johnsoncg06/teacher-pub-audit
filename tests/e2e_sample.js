@@ -13,7 +13,8 @@ const fs = require('fs'); const { chromium, url, check, done } = require('./help
   console.log('報表（預設規則）');
   await p.evaluate(() => go(7)); await p.waitForTimeout(300);
   const stats = await p.$$eval('.stats .stat b', e => e.map(x => x.textContent));
-  check('採計 31 篇、8／8 位、Q1 17、Q1+Q2 38', JSON.stringify(stats) === JSON.stringify(['31', '8／8', '17', '38']), stats);
+  check('採計 31 篇、8／8 位、Q1 14、Q1+Q2 31（占 100%）', JSON.stringify(stats) === JSON.stringify(['31', '8／8', '14', '31', '100%']), stats);
+  check('上方 Q1+Q2 論文數不大於採計論文總數', +stats[3] <= +stats[0], stats);
   check('報表有「計算條件與資料來源」', (await p.textContent('.conds')).includes('尚待審核 6 筆'));
   check('範例資料警語', (await p.textContent('#main')).includes('範例資料'));
   console.log('審核快捷鍵與批次');

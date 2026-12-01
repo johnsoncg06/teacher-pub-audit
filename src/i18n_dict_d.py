@@ -91,4 +91,10 @@ D = [
 ("分區／JIF", "Quartile / JIF", "分区／JIF", "분위/JIF", "Cuartil / JIF"),
 ("在 WoS 開啟", "Open in WoS", "WoS で開く", "WoS에서 열기", "Abrir en WoS"),
 ("判定", "Match result", "判定", "판정", "Resultado"),
+("Q1 論文", "Q1 papers", "Q1 論文", "Q1 논문", "Artículos Q1"),
+("Q1＋Q2 論文", "Q1+Q2 papers", "Q1＋Q2 論文", "Q1＋Q2 논문", "Artículos Q1+Q2"),
+("Q1＋Q2 占採計論文", "Q1+Q2 share of counted papers", "Q1＋Q2 の割合", "Q1＋Q2 비율", "Proporción Q1+Q2 de los contados"),
+("CSV 檔可直接以 Excel 開啟。上方統計以不重複論文計算（一篇只算一次）；下表各教師各算自己的論文，同一篇有多位本院教師時分別計算，所以各列加總會大於不重複論文數。", "CSV files open directly in Excel. The statistics above count unique papers (each paper once); in the table below each faculty member counts their own papers, so a paper with several of your faculty is counted for each of them and the rows add up to more than the number of unique papers.", "CSV ファイルは Excel でそのまま開けます。上の統計は重複を除いた論文数（1 本は 1 回）で、下の表は教員ごとに自分の論文を数えるため、複数の教員が関わる論文は教員ごとに数えられ、各行の合計は重複なしの論文数より大きくなります。", "CSV 파일은 Excel에서 바로 열 수 있습니다. 위 통계는 중복을 제외한 논문 수(한 편은 한 번)이고, 아래 표는 교원별로 자기 논문을 세므로 여러 교원이 참여한 논문은 각각 계산되어 행의 합계가 중복 제외 논문 수보다 큽니다.", "Los archivos CSV se abren directamente en Excel. Las estadísticas de arriba cuentan artículos únicos (cada uno una vez); en la tabla cada docente cuenta sus propios artículos, así que un artículo con varios docentes se cuenta para cada uno y la suma de las filas supera el número de artículos únicos."),
+("全院分區統計", "Overall quartile statistics", "全体の分区統計", "전체 분위 통계", "Estadística global de cuartiles"),
+("報表上方的 Q1、Q1＋Q2 以不重複論文計算（一篇只算一次，分區取該論文期刊的最佳分區），因此 Q1＋Q2 不會大於採計論文總數", "Q1 and Q1+Q2 at the top of the report count unique papers (each paper once, using the best quartile of its journal), so Q1+Q2 can never exceed the total of counted papers.", "レポート上部の Q1 と Q1＋Q2 は重複を除いた論文数（1 本は 1 回、雑誌の最良の分区を採用）なので、Q1＋Q2 が集計対象論文の合計を超えることはありません。", "보고서 상단의 Q1과 Q1＋Q2는 중복을 제외한 논문 수(한 편은 한 번, 저널의 최상위 분위 적용)이므로 Q1＋Q2가 집계 논문 총수를 넘지 않습니다.", "Q1 y Q1+Q2 en la parte superior del informe cuentan artículos únicos (cada uno una vez, con el mejor cuartil de su revista), por lo que Q1+Q2 nunca supera el total de artículos contados."),
 ]

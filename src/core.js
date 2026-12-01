@@ -558,6 +558,18 @@ function parseApiResult(text, orgFiltered) {
 }
 
 // 彙總表排序：dept＝系所→篇數；papers＝論文數多→少；q12＝Q1+Q2 占比高→低（無論文者排最後）
+/* 不重複論文的分區統計：一篇論文只算一次（多位本院教師共同發表也只算一次），故 Q1+Q2 必然 ≤ 總數 */
+function paperQuartiles(rows, decisions, jcr) {
+  const seen = new Set(); const o = { total: 0, Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0, q12: 0, q12pct: '' };
+  rows.filter(r => counted(r, decisions)).forEach(r => {
+    if (seen.has(r.ut)) return; seen.add(r.ut); o.total++;
+    const q = (jcrLookup(r, jcr) || [null, ''])[1];
+    if (q === 'Q1' || q === 'Q2' || q === 'Q3' || q === 'Q4') o[q]++; else o.none++;
+  });
+  o.q12 = o.Q1 + o.Q2; o.q12pct = o.total ? Math.round(o.q12 / o.total * 100) + '%' : '';
+  return o;
+}
+
 function sortSummary(sum, mode) {
   const cmp = (a, b) => String(a['系所/學科']).localeCompare(String(b['系所/學科'])) || b['採計篇數'] - a['採計篇數'] || String(a['中文姓名']).localeCompare(String(b['中文姓名']));
   const pct = s => (s['採計篇數'] ? (s.Q1 + s.Q2) / s['採計篇數'] : -1);
@@ -567,6 +579,6 @@ function sortSummary(sum, mode) {
 }
 
 Object.assign(C, { buildApiQueries, apiScriptMac, apiScriptWin, parseApiResult, API_BASE, readCFB, readXLS, readXLSX, readTable, parseDelimited, decodeText, toCSV, wosRecords, expectedFromFilename, REQUIRED,
-  parseEnglishName, nameVariants, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
+  parseEnglishName, nameVariants, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, paperQuartiles, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
 if (typeof module !== 'undefined') module.exports = C; else root.Core = C;
 })(typeof window !== 'undefined' ? window : globalThis);
