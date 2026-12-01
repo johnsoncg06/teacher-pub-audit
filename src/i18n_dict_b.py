@@ -130,6 +130,7 @@ B = [
 ("常見問題{0}", "FAQ{0}", "よくある質問{0}", "자주 묻는 질문{0}", "Preguntas frecuentes{0}"),
 ("使用說明書{0}", "User manual{0}", "使用説明書{0}", "사용 설명서{0}", "Manual de usuario{0}"),
 ("找不到相關內容，請換個關鍵字。", "Nothing found. Try a different keyword.", "該当する内容が見つかりません。別のキーワードをお試しください。", "관련 내용을 찾을 수 없습니다. 다른 키워드를 써 보세요.", "No se encontró nada. Prueba con otra palabra clave."),
+("中國醫藥大學 醫學院", "China Medical University, College of Medicine", "中国医薬大学 医学院", "중국의약대학교 의과대학", "Universidad Médica de China, Facultad de Medicina"),
 ("教師論文盤點工具 製作：醫資三甲 江桂宏、醫學二乙 葉睿穎", "Faculty Publication Audit Tool. Made by Chiang Kuei-Hung (Medical Informatics, Y3-A) and Yeh Jui-Ying (Medicine, Y2-B)", "教員論文棚卸しツール　制作：江桂宏（医療情報学科 3年甲組）、葉睿穎（医学科 2年乙組）", "교원 논문 점검 도구 제작: 장궤이훙(의료정보학과 3학년 갑반), 예루이잉(의학과 2학년 을반)", "Herramienta de inventario de publicaciones. Autores: Chiang Kuei-Hung (Informática Médica, 3.º A) y Yeh Jui-Ying (Medicina, 2.º B)"),
 # --- shell / static ---
 ("教師論文盤點工具", "Faculty Publication Audit Tool", "教員論文棚卸しツール", "교원 논문 점검 도구", "Herramienta de inventario de publicaciones del profesorado"),

@@ -2,7 +2,7 @@
 AppId={{6E8B2C1A-4F3D-4C7B-9A15-2D8E7F0B3C41}
 AppName=教師論文盤點工具
 AppVersion=1.0.0
-AppPublisher=醫資三甲 江桂宏、醫學二乙 葉睿穎
+AppPublisher=中國醫藥大學 醫學院 醫資三甲 江桂宏、醫學二乙 葉睿穎
 AppComments=中國醫藥大學醫學院 教師年度論文盤點（Web of Science）
 DefaultDirName={localappdata}\Programs\TeacherPubAudit
 DefaultGroupName=教師論文盤點工具

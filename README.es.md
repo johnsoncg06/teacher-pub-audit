@@ -10,7 +10,7 @@ Una aplicación de escritorio para revisar las publicaciones anuales del profeso
 
 **Primer uso**: en el paso 1, pulsa «Cargar datos de ejemplo» para recorrer todo el flujo en unos cinco minutos con una lista y datos de publicaciones ficticios. La revisión manual admite atajos (↑↓ mover, Y es la persona, N otra persona, U quitar marca) y marcado en bloque; el informe permite exportar las «condiciones de cálculo» y una «hoja de muestreo» de 50 elementos para estimar la tasa de error de tus datos. El informe se puede ordenar por departamento, número de artículos o proporción Q1+Q2 (el CSV de resumen y el PDF siguen el orden actual) y exportar con un clic como PDF del panel. Al pulsar el nombre de un docente se despliegan todos los artículos recuperados de esa persona, incluidos los no contabilizados, cada uno con un enlace «Abrir en WoS» (requiere conexión a internet y acceso a WoS).
 
-**Autores**: Chiang Kuei-Hung (Informática Médica, 3.er curso, grupo A) y Yeh Jui-Ying (Medicina, 2.º curso, grupo B), Universidad Médica de China (China Medical University), Taiwán
+**Autores**: Chiang Kuei-Hung (Informática Médica, 3.er curso, grupo A) y Yeh Jui-Ying (Medicina, 2.º curso, grupo B), Universidad Médica de China (China Medical University), Facultad de Medicina, Taiwán · 2026/11
 
 ## Características
 - Un flujo guiado de ocho pasos: alcance del inventario → lista del profesorado → nombres en inglés → datos de WoS → emparejamiento → calidad de las revistas → revisión manual → informe
