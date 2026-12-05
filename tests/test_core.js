@@ -117,4 +117,14 @@ console.log('JCR 多學科取最佳分區');
   check('已有連字號的名字不另外拆', C.nameVariants('Pei-Chun Chen').every(x => !/Pe-I/.test(x)));
 }
 
+{
+  console.log('地址只寫縮寫 CMU, Taichung 也算本校');
+  const AFF = 'China Med(?:ical)? Univ|Chinese Med Univ|China Med Coll|\\bCMUH?\\b[^;]*Taichung';
+  const m = addr => C.matchPapers([{ id: 'x', zh: '甲', en: 'Kuo, Shu-Jui', include: true }], [rec('K1', 'Kuo, Shu-Jui', addr)], AFF);
+  check('[Kuo, Shu-Jui] CMU, Taichung → 確定掛本校', m('[Kuo, Shu-Jui] CMU, Taichung, Taiwan')[0].tier === 0);
+  check('CMUH, Taichung 也算', m('[Kuo, Shu-Jui] CMUH, Dept Orthoped, Taichung, Taiwan')[0].tier === 0);
+  check('Carnegie Mellon 的 CMU 不算', m('[Kuo, Shu-Jui] CMU, Pittsburgh, PA USA')[0].tier !== 0);
+  check('原本的寫法不受影響', m('[Kuo, Shu-Jui] China Med Univ Hosp, Taichung')[0].tier === 0);
+}
+
 done();

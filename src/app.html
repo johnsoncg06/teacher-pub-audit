@@ -198,7 +198,7 @@ dialog.help::backdrop{background:rgba(0,0,0,.25)}
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const STEPS = ['盤點範圍', '教師名單', '英文姓名', 'WoS 資料', '比對結果', '期刊品質', '人工審核', '報表'];
-const AFF_PRESETS = { '中國醫藥大學': 'China Med(?:ical)? Univ|Chinese Med Univ|China Med Coll' };
+const AFF_PRESETS = { '中國醫藥大學': 'China Med(?:ical)? Univ|Chinese Med Univ|China Med Coll|\\bCMUH?\\b[^;]*Taichung' };
 const blank = () => ({ v: 2, step: 0, cfg: { org: '中國醫藥大學', college: '醫學院', year: new Date().getFullYear() - 1, docTypes: ['Article', 'Review'], aff: AFF_PRESETS['中國醫藥大學'], groupSize: 40, mode: 'web', apiOrg: 'China Medical University Taiwan', apiEdition: 'WOS+SCI,WOS+SSCI' },
   teachers: [], files: [], jcrExtra: {}, jcrExtraInfo: '', decisions: {}, reportSort: 'dept', savedAt: null });
 let S = blank();
