@@ -107,4 +107,14 @@ console.log('JCR 多學科取最佳分區');
   check('姓不同、名字音節對調＝不比對', m('Chang-Ching Wei', 'Chang, Ching-Wei').length === 0);
 }
 
+{
+  console.log('名字連寫時補上連字號寫法');
+  const has = (raw, x) => C.nameVariants(raw).includes(x);
+  check('ChunJu Chang → Chang, Chun-Ju', has('ChunJu Chang', 'Chang, Chun-Ju'));
+  check('Chingju Lin → Lin, Ching-Ju', has('Chingju Lin', 'Lin, Ching-Ju'));
+  check('Huang Yiping → Huang, Yi-Ping', has('Huang Yiping', 'Huang, Yi-Ping'));
+  check('姓不會被拆成音節（Huang、Chuang、Chiang）', !C.nameVariants('Yiping Huang').some(x => /Hu-Ang/i.test(x)) && !C.nameVariants('Weiming Chuang').some(x => /Chu-Ang/i.test(x)) && !C.nameVariants('Weiming Chiang').some(x => /Chi-Ang/i.test(x)));
+  check('已有連字號的名字不另外拆', C.nameVariants('Pei-Chun Chen').every(x => !/Pe-I/.test(x)));
+}
+
 done();

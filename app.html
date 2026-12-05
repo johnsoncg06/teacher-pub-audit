@@ -444,6 +444,14 @@ function nameSplits(raw) {
   }
   return out;
 }
+// 名字連寫（Chingju、ChunJu）時，推測可能的音節切法（國語拼音／威妥瑪／通用拼音），讓檢索式也含「Ching-Ju」這類 WoS 常見寫法
+const _SYL = /^(?:zh|ch|sh|hs|ts|tz|[bpmfdtnlgkhjqxrzcsywk])[aeiou]+(?:ng|n|h|r)?$/i;   // 音節必須有聲母，避免把 Huang、Chuang 之類的姓拆成 Hu-ang
+function syllableSplits(tok) {
+  const t = String(tok || ''); if (!/^[A-Za-z]{4,10}$/.test(t)) return [];
+  const camel = t.match(/[A-Z][a-z]*/g); if (camel && camel.length === 2 && camel.join('') === t) return [camel.join('-')];
+  const out = []; for (let i = 2; i <= t.length - 2; i++) { const a = t.slice(0, i), b = t.slice(i); if (_SYL.test(a) && _SYL.test(b)) out.push(cap(a) + '-' + cap(b)); }
+  return out.length && out.length <= 3 ? out : [];
+}
 function nameVariants(raw) {
   const capH = x => x.split('-').filter(Boolean).map(cap).join('-');
   const forms = new Set();
@@ -452,6 +460,7 @@ function nameVariants(raw) {
     if (!sur || !given) return;
     forms.add(`${sur}, ${given}`);
     if (given.includes('-')) forms.add(`${sur}, ${cap(given.replace(/-/g, ''))}`);
+    else syllableSplits(given).forEach(g => forms.add(`${sur}, ${g}`));
   });
   return [...forms].sort();
 }
