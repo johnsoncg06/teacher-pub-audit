@@ -236,26 +236,38 @@ function parseEnglishName(raw) {
   given = given.split(/\s+/).join('-').split('-').filter(Boolean).map(cap).join('-');
   return { sur, given, ordered };
 }
+/* 把英文姓名拆成所有合理的「姓 | 名」切法（姓在前或姓在後都算；連字號、空白不當邊界）。
+   有逗號：逗號前為姓、其後為名，另加前後對調；無逗號：依空白詞切成前 k 詞／後 k 詞（涵蓋複姓與三字名）。 */
+function nameSplits(raw) {
+  const s = String(raw || '').replace(/\s*-\s*/g, '-').replace(/\s+/g, ' ').trim(); if (!s) return [];
+  const out = [];
+  if (s.includes(',')) {
+    const k = s.indexOf(','); const a = s.slice(0, k).trim(), b = s.slice(k + 1).replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+    if (a && b) { out.push([a, b]); out.push([b, a]); }
+  } else {
+    const t = s.split(' '); if (t.length < 2) return [];
+    for (let k = 1; k < t.length; k++) { out.push([t.slice(0, k).join(' '), t.slice(k).join(' ')]); out.push([t.slice(t.length - k).join(' '), t.slice(0, t.length - k).join(' ')]); }
+  }
+  return out;
+}
 function nameVariants(raw) {
-  const s = String(raw || '').replace(/\s+/g, ' ').trim(); if (!s) return [];
   const capH = x => x.split('-').filter(Boolean).map(cap).join('-');
   const forms = new Set();
-  const add = (sur, given) => {
+  nameSplits(raw).forEach(([sur, given]) => {
     sur = sur.split(' ').map(capH).join(' '); given = given.split(/[\s-]+/).filter(Boolean).map(cap).join('-');
     if (!sur || !given) return;
     forms.add(`${sur}, ${given}`);
     if (given.includes('-')) forms.add(`${sur}, ${cap(given.replace(/-/g, ''))}`);
-  };
-  if (s.includes(',')) { const [a, b] = s.split(',').map(x => x.trim()); add(a, b); }
-  else {
-    const t = s.split(' '); if (t.length < 2) return [];
-    add(t[t.length - 1], t.slice(0, -1).join(' '));   // 西式：名在前、姓在後
-    add(t[0], t.slice(1).join(' '));                    // 護照式：姓在前
-  }
+  });
   return [...forms].sort();
 }
-// 嚴格比對用：保留姓與名的字母順序（nameKey 只比字母組成，會讓字母相同的不同人撞在一起）
-function strictForms(raw) { const p = parseEnglishName(raw); if (!p) return []; const L = x => x.toLowerCase().replace(/[^a-z]/g, ''); return [L(p.sur) + L(p.given), L(p.given) + L(p.sur)]; }
+/* 比對用的姓名簽章：每種切法 → 「姓字母|名字母」（小寫、去除符號），保留姓名邊界，
+   所以「Hsu, Yao-Chun」不會被誤認成「Chun-Hsu Yao」（兩者字母相同、但姓名切法不同）。 */
+const _L = x => String(x).toLowerCase().replace(/[^a-z]/g, '');
+// 寬鬆簽章：姓相同、名字的音節（連字號／空白分隔）相同但順序對調（如 Chang-Cheng ↔ Cheng-Chang）。只用來補抓可能是同一人的寫法，
+// 命中時「確定掛本校」降為「疑似」，交由人工確認。
+function nameFormsWeak(raw) { const set = new Set(); nameSplits(raw).forEach(([a, b]) => { const x = _L(a), y = String(b).toLowerCase().split(/[\s-]+/).map(_L).filter(Boolean).sort().join('+'); if (x && y) set.add(x + '|~' + y); }); return [...set]; }
+function nameForms(raw) { const set = new Set(); nameSplits(raw).forEach(([a, b]) => { const x = _L(a), y = _L(b); if (x && y) set.add(x + '|' + y); }); return [...set]; }
 const nameKey = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '').split('').sort().join('');
 
 /* ---------- 檢索式 ---------- */
@@ -282,7 +294,11 @@ const TIER_LABEL = ['確定掛本校', '疑似漏掛（待抽查）', '同名他
 function matchPapers(teachers, records, affRegex) {
   const AFF = new RegExp(affRegex, 'i');
   const T = {};
-  teachers.filter(t => t.include && t.en).forEach(t => (T[nameKey(t.en)] || (T[nameKey(t.en)] = [])).push(t));
+  const W = {};
+  teachers.filter(t => t.include && t.en).forEach(t => {
+    nameForms(t.en).forEach(f => { const L = T[f] || (T[f] = []); if (!L.includes(t)) L.push(t); });
+    nameFormsWeak(t.en).forEach(f => { const L = W[f] || (W[f] = []); if (!L.includes(t)) L.push(t); });
+  });
   const seen = new Set(), rows = [];
   for (const p of records) {
     const ut = p['UT (Unique WOS ID)']; if (seen.has(ut)) continue; seen.add(ut);
@@ -290,8 +306,9 @@ function matchPapers(teachers, records, affRegex) {
     const authors = fn.split(';').map(x => x.trim());
     const ad = parseAddresses(p['Addresses']);
     authors.forEach((a, i) => {
-      let ts = T[nameKey(a)]; if (!ts) return;
-      if (ts.length > 1) { const sa = strictForms(a); const f = ts.filter(t => strictForms(t.en).some(x => sa.includes(x))); if (f.length) ts = f; }   // 字母相同但寫法不同的不同人（如 Chi-Yuan Li 與 Yi-Chuan Li）
+      let ts = []; nameForms(a).forEach(f => (T[f] || []).forEach(t => { if (!ts.includes(t)) ts.push(t); }));
+      const weak = []; nameFormsWeak(a).forEach(f => (W[f] || []).forEach(t => { if (!ts.includes(t) && !weak.includes(t)) weak.push(t); }));
+      if (!ts.length && !weak.length) return;
       const addrs = ad[a] || [];
       let tier;
       if (p._org) tier = TIER.ORG;
@@ -299,8 +316,10 @@ function matchPapers(teachers, records, affRegex) {
       else if (addrs.some(x => AFF.test(x))) tier = TIER.YES;
       else if (AFF.test(String(p['Addresses']))) tier = TIER.SUSPECT;
       else tier = TIER.OTHER;
-      for (const t of ts) rows.push({ id: t.id + '|' + ut, tid: t.id, wosName: a, pos: `${i + 1}/${authors.length}`, tier, aff: addrs.join(' | ').slice(0, 300),
+      const mk = (t, tr, w) => rows.push({ id: t.id + '|' + ut, tid: t.id, wosName: a, pos: `${i + 1}/${authors.length}`, tier: tr, nameWeak: w || undefined, aff: addrs.join(' | ').slice(0, 300),
         title: p['Article Title'], journal: p['Source Title'], dtype: p['Document Type'], year: p['Publication Year'], issn: String(p['ISSN'] || ''), eissn: String(p['eISSN'] || ''), doi: p['DOI'], ut });
+      for (const t of ts) mk(t, tier, false);
+      for (const t of weak) mk(t, tier === TIER.YES ? TIER.SUSPECT : tier, true);
     });
   }
   return rows;
@@ -579,6 +598,6 @@ function sortSummary(sum, mode) {
 }
 
 Object.assign(C, { buildApiQueries, apiScriptMac, apiScriptWin, parseApiResult, API_BASE, readCFB, readXLS, readXLSX, readTable, parseDelimited, decodeText, toCSV, wosRecords, expectedFromFilename, REQUIRED,
-  parseEnglishName, nameVariants, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, paperQuartiles, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
+  parseEnglishName, nameVariants, nameForms, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, paperQuartiles, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
 if (typeof module !== 'undefined') module.exports = C; else root.Core = C;
 })(typeof window !== 'undefined' ? window : globalThis);

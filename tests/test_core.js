@@ -1,7 +1,7 @@
 // 核心邏輯單元測試（不需瀏覽器、不含任何真實資料）：node tests/test_core.js
 const C = require('../src/core.js'); const { check, done } = require('./helpers.js');
 console.log('姓名變體與鍵值');
-check('變體含原寫法與連字號合併寫法', JSON.stringify(C.nameVariants('Wang, Shih-Fan')) === JSON.stringify(['Wang, Shih-Fan', 'Wang, Shihfan']), C.nameVariants('Wang, Shih-Fan'));
+check('變體含原寫法與連字號合併寫法', ['Wang, Shih-Fan', 'Wang, Shihfan'].every(x => C.nameVariants('Wang, Shih-Fan').includes(x)), C.nameVariants('Wang, Shih-Fan'));
 check('姓名順序與連字號不影響鍵值', C.nameKey('Wang, Shih-Fan') === C.nameKey('Shih-Fan Wang') && C.nameKey('Wang Shih Fan') === C.nameKey('Wang, Shih-Fan'));
 console.log('地址解析');
 const ad = C.parseAddresses('[A, B; C, D] X Univ, Y; [E, F] Z Univ');
@@ -87,6 +87,24 @@ console.log('JCR 多學科取最佳分區');
   check('不重複 Q1=1、Q2=1、無分區=1', pq.Q1 === 1 && pq.Q2 === 1 && pq.none === 1 && pq.q12 === 2 && pq.q12pct === '67%', pq);
   check('Q1+Q2 不大於總數', pq.q12 <= pq.total);
   check('各教師列加總為篇次（會大於不重複）', sum.reduce((a, b) => a + b.Q1 + b.Q2, 0) === 4);
+}
+
+{
+  console.log('姓名前後順序（姓在前／姓在後）與姓名邊界');
+  const has = (raw, x) => C.nameVariants(raw).includes(x);
+  check('有逗號的名字也查反過來的順序', has('Chen, Pei-Chun', 'Pei-Chun, Chen') && has('Chen, Pei-Chun', 'Chen, Pei-Chun'));
+  check('無逗號：西式與護照式兩種順序都查', has('Pei-Chun Chen', 'Chen, Pei-Chun') && has('Chen Pei-Chun', 'Chen, Pei-Chun') && has('Chen Pei-Chun', 'Pei-Chun, Chen'));
+  check('三個詞：名字拆成兩詞或複姓都涵蓋', has('Pei Chun Chen', 'Chen, Pei-Chun') && has('Chen Pei Chun', 'Chen, Pei-Chun') && has('Ming Ou Yang', 'Ou Yang, Ming'));
+  const t = (id, en) => ({ id, zh: id, en, include: true });
+  const m = (en, author, addr) => C.matchPapers([t('x', en)], [rec('N1', author, addr || `[${author}] Demo Univ, Taichung`)], 'Demo Univ');
+  check('逗號寫法、西式、護照式、全大寫都比對得到', ['Chen, Pei-Chun', 'Pei-Chun Chen', 'Chen Pei-Chun', 'CHEN PEI-CHUN'].every(en => ['Chen, Pei-Chun', 'Pei-Chun Chen', 'Chen Pei-Chun', 'Chen, Peichun'].every(a => m(en, a).length === 1 && m(en, a)[0].tier === 0)));
+  check('作者把姓名前後對調也比對得到', m('Chen, Pei-Chun', 'Pei-Chun, Chen').length === 1);
+  check('複姓與三字名', m('Ming Ou Yang', 'Ou Yang, Ming').length === 1 && m('Pei Chun Chen', 'Chen, Pei-Chun').length === 1);
+  check('作者姓名含多餘逗號、空白連字號', m('Wang Chun-I', 'Wang, Chun-, I').length === 1 && m('Shen, Te-Chun', 'Shen, Te - chun').length === 1);
+  check('字母相同但姓名切法不同＝不同人', m('Chun-Hsu Yao', 'Hsu, Yao-Chun').length === 0 && m('Chih-Ching Yen', 'Chen, Chih-Ying').length === 0 && m('Chi-Yuan Li', 'Lin, Chia-Yu').length === 0 && m('Chien, Yi-Chung', 'Chen, Chiu-Ying').length === 0);
+  const w = m('Chang-Cheng Chang', 'Chang, Cheng-Chang');
+  check('同姓、名字音節對調：降為疑似並標記', w.length === 1 && w[0].tier === 1 && w[0].nameWeak === true, w);
+  check('姓不同、名字音節對調＝不比對', m('Chang-Ching Wei', 'Chang, Ching-Wei').length === 0);
 }
 
 done();
