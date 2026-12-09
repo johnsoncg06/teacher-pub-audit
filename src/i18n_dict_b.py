@@ -131,7 +131,7 @@ B = [
 ("使用說明書{0}", "User manual{0}", "使用説明書{0}", "사용 설명서{0}", "Manual de usuario{0}"),
 ("找不到相關內容，請換個關鍵字。", "Nothing found. Try a different keyword.", "該当する内容が見つかりません。別のキーワードをお試しください。", "관련 내용을 찾을 수 없습니다. 다른 키워드를 써 보세요.", "No se encontró nada. Prueba con otra palabra clave."),
 ("中國醫藥大學 醫學院", "China Medical University, College of Medicine", "中国医薬大学 医学院", "중국의약대학교 의과대학", "Universidad Médica de China, Facultad de Medicina"),
-("教師論文盤點工具 製作：醫資三甲 江桂宏、醫學二乙 葉睿穎", "Faculty Publication Audit Tool. Made by Chiang Kuei-Hung (Medical Informatics, Y3-A) and Yeh Jui-Ying (Medicine, Y2-B)", "教員論文棚卸しツール　制作：江桂宏（医療情報学科 3年甲組）、葉睿穎（医学科 2年乙組）", "교원 논문 점검 도구 제작: 장궤이훙(의료정보학과 3학년 갑반), 예루이잉(의학과 2학년 을반)", "Herramienta de inventario de publicaciones. Autores: Chiang Kuei-Hung (Informática Médica, 3.º A) y Yeh Jui-Ying (Medicina, 2.º B)"),
+("教師論文盤點工具 製作：醫資三甲 江桂宏、醫學二乙 葉睿穎、醫五乙 李昆樺", "Faculty Publication Audit Tool. Made by Chiang Kuei-Hung (Medical Informatics, Y3-A), Yeh Jui-Ying (Medicine, Y2-B) and 李昆樺 (Medicine, Y5-B)", "教員論文棚卸しツール　制作：江桂宏（医療情報学科 3年甲組）、葉睿穎（医学科 2年乙組）、李昆樺（医学科 5年乙組）", "교원 논문 점검 도구 제작: 장궤이훙(의료정보학과 3학년 갑반), 예루이잉(의학과 2학년 을반), 李昆樺(의학과 5학년 을반)", "Herramienta de inventario de publicaciones. Autores: Chiang Kuei-Hung (Informática Médica, 3.º A), Yeh Jui-Ying (Medicina, 2.º B) y 李昆樺 (Medicina, 5.º B)"),
 # --- shell / static ---
 ("教師論文盤點工具", "Faculty Publication Audit Tool", "教員論文棚卸しツール", "교원 논문 점검 도구", "Herramienta de inventario de publicaciones del profesorado"),
 ("教師論文盤點", "Publication Audit", "論文棚卸し", "논문 점검", "Inventario de publicaciones"),
@@ -143,6 +143,7 @@ B = [
 ("製作：", "Made by: ", "制作：", "제작: ", "Autores: "),
 ("醫資三甲 江桂宏", "Chiang Kuei-Hung (Medical Informatics, Y3-A)", "江桂宏（医療情報学科 3年甲組）", "장궤이훙(의료정보학과 3학년 갑반)", "Chiang Kuei-Hung (Informática Médica, 3.º A)"),
 ("醫學二乙 葉睿穎", "Yeh Jui-Ying (Medicine, Y2-B)", "葉睿穎（医学科 2年乙組）", "예루이잉(의학과 2학년 을반)", "Yeh Jui-Ying (Medicina, 2.º B)"),
+("醫五乙 李昆樺", "李昆樺 (Medicine, Y5-B)", "李昆樺（医学科 5年乙組）", "李昆樺(의학과 5학년 을반)", "李昆樺 (Medicina, 5.º B)"),
 ("完成", "Done", "完了", "완료", "Listo"),
 ("流程步驟", "Workflow steps", "ワークフローのステップ", "작업 단계", "Pasos del flujo"),
 ("搜尋說明與常見問題，例如：筆數不符、專案檔、JIF", "Search help and FAQ, e.g. count mismatch, project file, JIF", "ヘルプとよくある質問を検索（例：件数不一致、プロジェクトファイル、JIF）", "도움말과 FAQ 검색(예: 건수 불일치, 프로젝트 파일, JIF)", "Buscar en la ayuda y las preguntas frecuentes, p. ej.: recuento, archivo de proyecto, JIF"),

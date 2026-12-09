@@ -127,4 +127,35 @@ console.log('JCR 多學科取最佳分區');
   check('原本的寫法不受影響', m('[Kuo, Shu-Jui] China Med Univ Hosp, Taichung')[0].tier === 0);
 }
 
+{
+  console.log('別名／疑似漏抓／0 篇核對');
+  const mkr = (ut, full, abbr, addr) => ({ 'UT (Unique WOS ID)': ut, 'Author Full Names': full, 'Authors': abbr, 'Addresses': addr, 'Article Title': 'T' + ut, 'Source Title': 'J', 'Publication Year': 2025 });
+  const t1 = { id: 'a1', zh: '郭書瑞', en: 'Kuo, Shu-Jui', include: true, dept: 'X' };
+  const AFFR = 'China Med(?:ical)? Univ';
+  const r1 = mkr('W1', 'Kuo, Shu-Jui Jerry; Chen, Ming', 'Kuo, SJJ; Chen, M', '[Kuo, Shu-Jui Jerry] China Med Univ Hosp, Taichung.; [Chen, Ming] Natl Taiwan Univ.');
+  const r2 = mkr('W2', 'Kuo, Shu-Ray; Lin, A', 'Kuo, SR; Lin, A', '[Kuo, Shu-Ray] China Med Univ, Taichung.; [Lin, A] Natl Taiwan Univ.');
+  const base = C.matchPapers([t1], [r1, r2], AFFR);
+  check('拼法不同時不比對', base.length === 0, base.length);
+  check('縮寫不相符不列疑似', C.findSuspects([t1], [r1, r2], AFFR, base).length === 0);
+  const rS = mkr('W3', 'Kuo, Shu-Jun; Lin, A', 'Kuo, SJ; Lin, A', '[Kuo, Shu-Jun] China Med Univ, Taichung.; [Lin, A] Natl Taiwan Univ.');
+  const sus = C.findSuspects([t1], [rS], AFFR, C.matchPapers([t1], [rS], AFFR));
+  check('縮寫相符且本人地址含本校 → 疑似漏抓，並帶出實際拼法', sus.length === 1 && sus[0].found === 'Kuo, Shu-Jun', sus);
+  const rO = mkr('W4', 'Kuo, Shu-Jun; Lin, A', 'Kuo, SJ; Lin, A', '[Kuo, Shu-Jun] Natl Taiwan Univ.; [Lin, A] China Med Univ.');
+  check('本校地址在別人身上、本人非本校 → 不列', C.findSuspects([t1], [rO], AFFR, []).length === 0);
+  t1.alias = 'Kuo, Shu-Jun; Kuo, S J';
+  check('別名納入檢索寫法', C.teacherVariants(t1).includes('Kuo, Shu-Jun'));
+  check('別名納入檢索式', C.buildQueries([t1], { year: 2025 })[0].query.includes('"Kuo, Shu-Jun"'));
+  const m = C.matchPapers([t1], [rS], AFFR);
+  check('加入別名後比對成功（確定掛本校）', m.length === 1 && m[0].tier === C.TIER.YES, m);
+  check('已比對到就不再列疑似', C.findSuspects([t1], [rS], AFFR, m).length === 0);
+  const t2 = { id: 'a2', zh: '林某', en: 'Lin, Chun-Chieh', include: true };
+  const rL = mkr('W5', 'Lin, Chun-Chieh; Lin, Cheng-Chi', 'Lin, CC; Lin, CC', '[Lin, Chun-Chieh] China Med Univ.; [Lin, Cheng-Chi] China Med Univ.');
+  check('已有採計論文的老師不做疑似檢查', C.findSuspects([t2], [rL], AFFR, C.matchPapers([t2], [rL], AFFR)).length === 0);
+  const z = C.zeroCheckList([t1, t2], [{ '中文姓名': '郭書瑞', '採計篇數': 0 }, { '中文姓名': '林某', '採計篇數': 2 }], { year: 2025, docTypes: ['Article'], orgEn: 'China Medical University Taiwan' });
+  check('0 篇核對清單只含 0 篇者，檢索式含年度與別名', z.length === 1 && z[0]['WoS檢索式'].includes('PY=2025') && z[0]['WoS檢索式'].includes('Kuo, Shu-Jun'), z);
+  check('PubMed 連結帶入縮寫與本校（不含 Taiwan）', /pubmed\.ncbi\.nlm\.nih\.gov\/\?term=/.test(z[0]['PubMed連結']) && !/Taiwan/.test(decodeURIComponent(z[0]['PubMed連結'].split('term=')[1])), z[0]['PubMed連結']);
+  const rt = C.rosterFromTable([['中文姓名', '英文姓名', '其他英文拼法'], ['郭書瑞', 'Kuo, Shu-Jui', 'Kuo, Shu-Jun']]);
+  check('名單可匯入「其他英文拼法」欄', rt[0].alias === 'Kuo, Shu-Jun', rt[0]);
+}
+
 done();

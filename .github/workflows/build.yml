@@ -214,6 +214,14 @@ jobs:
         run: |
           TAG="v1.0.${{ github.run_number }}"
           cat > notes.md <<'NOTES'
+          ## 本版更新 What's new
+          - **核對清單**：報表新增「疑似漏抓」（縮寫相符、地址含本校、但 WoS 全名拼法不同的作者，可一鍵「加入別名」）與「採計 0 篇的老師」逐位核對（複製 WoS 檢索式、PubMed 連結、匯出 CSV）。
+          - **其他英文拼法**：英文姓名步驟新增欄位，同一位老師的多種拼法會同時用於檢索式與比對；名單檔也可含「其他英文拼法」欄。
+          - **舊專案自動更新**：開啟舊專案時，若本校地址規則仍是舊版預設，會自動換成新版（新增 CMU／CMUH Taichung 縮寫）；自訂過的規則不動、只提醒。
+          - **手冊與說明**：圖解使用說明書改用新版報表畫面（Q1／Q1＋Q2 為不重複論文），並補上新功能說明與常見問題。
+          - **製作團隊**：新增作者 醫五乙 李昆樺。
+          - Report: new checklist (possibly-missed authors with one-click alias; per-teacher check for 0-paper teachers); new "other spellings" field used in queries and matching; old projects' address rule is auto-upgraded; manual refreshed; author added.
+
           ## 下載 Download
           | 電腦 Computer | 檔案 File |
           |---|---|

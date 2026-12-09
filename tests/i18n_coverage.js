@@ -19,8 +19,8 @@ const clean = t => STRIP.reduce((a, re) => a.replace(re, ''), t);
     const scan = async tag => {
       const r = await p.evaluate(() => {
         const res = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
-        while (n = w.nextNode()) { const t = n.nodeValue.trim(); if (!t || n.parentElement.closest('[translate="no"],script,style,#help')) continue; if (/[㐀-鿿]/.test(t)) res.push(t); }
-        document.querySelectorAll('[title],[aria-label],[placeholder]').forEach(e => ['title', 'aria-label', 'placeholder'].forEach(a => { const v = e.getAttribute(a); if (v && /[㐀-鿿]/.test(v) && !e.closest('[translate="no"]')) res.push('@' + a + ':' + v); }));
+        while (n = w.nextNode()) { const t = n.nodeValue.trim().replace(/李昆樺/g, ''); if (!t || n.parentElement.closest('[translate="no"],script,style,#help')) continue; if (/[㐀-鿿]/.test(t)) res.push(t); }
+        document.querySelectorAll('[title],[aria-label],[placeholder]').forEach(e => ['title', 'aria-label', 'placeholder'].forEach(a => { const v = (e.getAttribute(a) || '').replace(/李昆樺/g, ''); if (v && /[㐀-鿿]/.test(v) && !e.closest('[translate="no"]')) res.push('@' + a + ':' + v); }));
         return res;
       });
       for (const t of r) {

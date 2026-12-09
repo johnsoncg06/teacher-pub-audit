@@ -280,10 +280,17 @@ function nameForms(raw) { const set = new Set(); nameSplits(raw).forEach(([a, b]
 const nameKey = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '').split('').sort().join('');
 
 /* ---------- 檢索式 ---------- */
+/* 一位老師的所有英文拼法：主要英文姓名＋「其他英文拼法」(alias，以分號/換行分隔) */
+function teacherNames(t) {
+  const out = []; const add = x => { x = String(x || '').trim(); if (x && !out.includes(x)) out.push(x); };
+  add(t.en); String(t.alias || '').split(/[;；\n]+/).forEach(add);
+  return out;
+}
+function teacherVariants(t) { const o = []; teacherNames(t).forEach(n => nameVariants(n).forEach(v => { if (!o.includes(v)) o.push(v); })); return o; }
 function buildQueries(teachers, opt) {
   const size = opt.groupSize || 40, maxLen = opt.maxLen || 3500;
   const tail = ` AND PY=${opt.year} AND DT=(${(opt.docTypes || ['Article', 'Review']).join(' OR ')})`;
-  const parts = teachers.filter(t => t.include && t.en).map(t => ({ t, clause: 'AU=(' + nameVariants(t.en).map(x => `"${x}"`).join(' OR ') + ')' })).filter(x => x.clause !== 'AU=()');
+  const parts = teachers.filter(t => t.include && t.en).map(t => ({ t, clause: 'AU=(' + teacherVariants(t).map(x => `"${x}"`).join(' OR ') + ')' })).filter(x => x.clause !== 'AU=()');
   const groups = []; let cur = [];
   const len = g => ('(' + g.map(x => x.clause).join(' OR ') + ')' + tail).length;
   for (const x of parts) { if (cur.length && (cur.length >= size || len(cur.concat([x])) > maxLen)) { groups.push(cur); cur = []; } cur.push(x); }
@@ -305,8 +312,10 @@ function matchPapers(teachers, records, affRegex) {
   const T = {};
   const W = {};
   teachers.filter(t => t.include && t.en).forEach(t => {
-    nameForms(t.en).forEach(f => { const L = T[f] || (T[f] = []); if (!L.includes(t)) L.push(t); });
-    nameFormsWeak(t.en).forEach(f => { const L = W[f] || (W[f] = []); if (!L.includes(t)) L.push(t); });
+    teacherNames(t).forEach(n => {
+      nameForms(n).forEach(f => { const L = T[f] || (T[f] = []); if (!L.includes(t)) L.push(t); });
+      nameFormsWeak(n).forEach(f => { const L = W[f] || (W[f] = []); if (!L.includes(t)) L.push(t); });
+    });
   });
   const seen = new Set(), rows = [];
   for (const p of records) {
@@ -332,6 +341,60 @@ function matchPapers(teachers, records, affRegex) {
     });
   }
   return rows;
+}
+
+
+/* ---------- 疑似漏抓 / 0 篇核對 ---------- */
+// 縮寫簽章：「姓|各音節首字母」，對應 WoS「Authors」欄（如 Kuo, SJ）
+function abbrKeys(raw) {
+  const set = new Set();
+  nameSplits(raw).forEach(([sur, given]) => {
+    const toks = String(given).split(/[\s-]+/).filter(Boolean);
+    let ini = toks.map(x => x[0]).join('');
+    if (toks.length === 1) { const ss = syllableSplits(toks[0]); if (ss.length) ini = ss[0].split('-').map(x => x[0]).join(''); }
+    const x = _L(sur), y = _L(ini); if (x && y) set.add(x + '|' + y);
+  });
+  return [...set];
+}
+/* 找出「縮寫名字相符＋作者本人的地址含本校，但全名沒有比對到」的作者（僅適用 WoS 網頁匯出，有「Authors」縮寫欄與地址）。
+   回傳 [{tid, ut, found(WoS 實際全名), abbr, title, journal, year, doi}]，供使用者確認後加入「其他英文拼法」。 */
+function findSuspects(teachers, records, affRegex, rows) {
+  const AFF = new RegExp(affRegex, 'i'); const A = {};
+  // 只檢查「目前採計 0 篇」的老師（縮寫如 Lin CC 太常見，對已有論文的老師會產生大量雜訊）；
+  // 實際全名若已是名冊中另一位老師的拼法，視為那位老師，不列入。
+  const got = new Set(rows.filter(r => r.tier <= TIER.SUSPECT || r.tier === TIER.ORG).map(r => r.tid));
+  const known = new Set(); teachers.filter(t => t.include && t.en).forEach(t => teacherNames(t).forEach(n => nameForms(n).forEach(f => known.add(f))));
+  teachers.filter(t => t.include && t.en && !got.has(t.id)).forEach(t => teacherNames(t).forEach(n => abbrKeys(n).forEach(k => { const L = A[k] || (A[k] = []); if (!L.includes(t)) L.push(t); })));
+  const have = new Set(rows.map(r => r.tid + '|' + r.ut)); const seen = new Set(), out = [], dup = new Set();
+  for (const p of records) {
+    const ut = p['UT (Unique WOS ID)']; if (seen.has(ut)) continue; seen.add(ut);
+    const fn = p['Author Full Names'], ab = p['Authors']; if (typeof fn !== 'string' || typeof ab !== 'string') continue;
+    const F = fn.split(';').map(x => x.trim()), B = ab.split(';').map(x => x.trim()); if (F.length !== B.length) continue;
+    const ad = parseAddresses(p['Addresses']);
+    B.forEach((b, i) => {
+      const m = b.match(/^([^,]+),\s*(.+)$/); if (!m) return;
+      const key = _L(m[1]) + '|' + _L(m[2]); const ts = A[key]; if (!ts) return;
+      const mine = (ad[F[i]] || []).some(x => AFF.test(x)); if (!mine) return;
+      if (nameForms(F[i]).some(f => known.has(f))) return;
+      for (const t of ts) { const id = t.id + '|' + ut; if (have.has(id) || dup.has(id)) continue; dup.add(id);
+        out.push({ tid: t.id, ut, found: F[i], abbr: b, title: p['Article Title'], journal: p['Source Title'], year: p['Publication Year'], doi: p['DOI'] }); }
+    });
+  }
+  return out;
+}
+// 0 篇核對用的外部檢索連結（WoS 進階檢索只能複製檢索式後貼上；PubMed 可預先帶入）
+function pubmedLink(t, orgEn) {
+  const n = nameSplits(t.en)[0]; if (!n) return '';
+  const toks = n[1].split(/[\s-]+/).filter(Boolean); const ini = toks.map(x => x[0].toUpperCase()).join('');
+  const term = `"${cap(n[0])} ${ini}"[Author] AND "${String(orgEn || 'China Medical University').replace(/\s+Taiwan$/i, '')}"[Affiliation]`;
+  return 'https://pubmed.ncbi.nlm.nih.gov/?term=' + encodeURIComponent(term);
+}
+function zeroCheckList(teachers, summary, opt) {
+  const zero = new Set(summary.filter(s => !s['採計篇數']).map(s => s['中文姓名']));
+  return teachers.filter(t => t.include && t.en && zero.has(t.zh)).map(t => {
+    const q = buildQueries([t], { year: opt.year, docTypes: opt.docTypes })[0];
+    return { id: t.id, '中文姓名': t.zh, '英文姓名': t.en, '其他英文拼法': t.alias || '', '系所/學科': t.dept, 'WoS檢索式': q ? q.query : '', 'PubMed連結': pubmedLink(t, opt.orgEn) };
+  });
 }
 
 /* ---------- 期刊品質 ---------- */
@@ -401,13 +464,13 @@ function rosterFromTable(table) {
   if (hi < 0) throw new Error('名單需要「中文姓名」欄位（可下載範本）');
   const h = table[hi].map(x => String(x || '').trim());
   const ci = (...res) => { for (const re of res) { const i = h.findIndex(x => re.test(x)); if (i >= 0) return i; } return -1; };
-  const iZ = ci(/^中文姓名$/, /姓名/), iE = ci(/英文/), iD = ci(/系所|學科|單位|系/), iT = ci(/職稱|職務/), iC = ci(/學院/), iN = ci(/備註/), iConf = ci(/可信度|信心/);
+  const iZ = ci(/^中文姓名$/, /姓名/), iE = ci(/英文/), iD = ci(/系所|學科|單位|系/), iT = ci(/職稱|職務/), iC = ci(/學院/), iN = ci(/備註/), iConf = ci(/可信度|信心/), iA = ci(/其他英文|別名|alias/i);
   const out = [];
   table.slice(hi + 1).forEach((r, k) => {
     const zh = String(r[iZ] || '').trim(); if (!zh) return;
     const conf = iConf >= 0 ? String(r[iConf] || '') : '';
     const en = iE >= 0 ? String(r[iE] || '').trim() : '';
-    out.push({ id: 't' + (k + 1), college: iC >= 0 ? String(r[iC] || '') : '', dept: iD >= 0 ? String(r[iD] || '') : '', title: iT >= 0 ? String(r[iT] || '') : '', zh, en, note: iN >= 0 ? String(r[iN] || '') : '', conf, include: !!en && !/^低/.test(conf) });
+    out.push({ id: 't' + (k + 1), college: iC >= 0 ? String(r[iC] || '') : '', dept: iD >= 0 ? String(r[iD] || '') : '', title: iT >= 0 ? String(r[iT] || '') : '', zh, en, alias: iA >= 0 ? String(r[iA] || '').trim() : '', note: iN >= 0 ? String(r[iN] || '') : '', conf, include: !!en && !/^低/.test(conf) });
   });
   if (iC < 0 && out.length) {   // 沒有「學院」欄、單位名稱前面帶學院名時（如「醫學院生物醫學研究所」），拆出學院
     const ok = out.map(t => t.dept.match(/^(.{1,12}?學院)(.+)$/)).filter(Boolean); const c = ok.length ? ok[0][1] : '';
@@ -607,6 +670,6 @@ function sortSummary(sum, mode) {
 }
 
 Object.assign(C, { buildApiQueries, apiScriptMac, apiScriptWin, parseApiResult, API_BASE, readCFB, readXLS, readXLSX, readTable, parseDelimited, decodeText, toCSV, wosRecords, expectedFromFilename, REQUIRED,
-  parseEnglishName, nameVariants, nameForms, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, paperQuartiles, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
+  parseEnglishName, nameVariants, teacherNames, teacherVariants, abbrKeys, findSuspects, zeroCheckList, pubmedLink, nameForms, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, summarize, paperQuartiles, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
 if (typeof module !== 'undefined') module.exports = C; else root.Core = C;
 })(typeof window !== 'undefined' ? window : globalThis);

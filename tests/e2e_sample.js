@@ -51,6 +51,15 @@ const fs = require('fs'); const { chromium, url, check, done } = require('./help
   const pages = (ps.match(/\/Type \/Page /g) || []).length; check('PDF 至少 1 頁、含 JPEG 影像', pages >= 1 && ps.includes('/DCTDecode'), pages);
   const xr = +ps.match(/startxref\n(\d+)/)[1]; check('xref 位置正確', ps.slice(xr, xr + 4) === 'xref', xr);
   check('PDF 檔案大小合理', pdf.length > 20000, pdf.length);
+  console.log('核對清單與其他英文拼法');
+  await p.evaluate(() => { S.teachers.push({ id: 'zz', zh: '測零', en: 'Zero, Nobody', include: true, dept: '測試', title: '', college: '', note: '', conf: '' }); recompute(); go(7); }); await p.waitForTimeout(300);
+  check('出現「核對清單」與 0 篇老師', (await p.textContent('#main')).includes('核對清單') && (await p.$$('[data-zq="zz"]')).length === 1);
+  await p.click('summary:has-text("採計 0 篇")'); await p.waitForTimeout(150); const dlz = p.waitForEvent('download'); await p.click('[data-act="expZero"]'); const csv = fs.readFileSync(await (await dlz).path(), 'utf8');
+  check('0 篇核對清單 CSV 含老師與檢索式', csv.includes('測零') && csv.includes('Zero, Nobody') && csv.includes('PY='), csv.slice(0, 200));
+  await p.evaluate(() => go(2)); await p.waitForTimeout(300);
+  await p.fill('.tAlias[data-id="zz"]', 'Nobody, Zero-Alias'); await p.dispatchEvent('.tAlias[data-id="zz"]', 'change'); await p.waitForTimeout(200);
+  check('其他英文拼法寫入名單並更新檢索寫法', (await p.evaluate(() => tById('zz').alias)) === 'Nobody, Zero-Alias' && (await p.textContent('[data-var="zz"]')).includes('Nobody, Zero-Alias'));
+  await p.evaluate(() => { S.teachers = S.teachers.filter(t => t.id !== 'zz'); recompute(); go(7); }); await p.waitForTimeout(300);
   console.log('展開論文清單');
   await p.click('[data-rsort="dept"]'); await p.waitForTimeout(150);
   const tid0 = await p.$eval('[data-tx]', e => e.dataset.tx); const want = await p.evaluate(id => ({ all: ROWS.filter(r => r.tid === id).length, cnt: ROWS.filter(r => r.tid === id && Core.counted(r, S.decisions)).length }), tid0);
