@@ -10,7 +10,9 @@ A desktop app for auditing faculty members' annual publications in Web of Scienc
 
 **First time**: on step 1 press “Load sample data” to go through the whole workflow in about five minutes with a fictitious roster and publication data. Manual review supports shortcuts (↑↓ move, Y same person, N different person, U clear) and bulk marking; the report can export the “calculation conditions” and a 50-item “spot-check sheet” for estimating the misjudgment rate of your data. The report can be sorted by department, number of papers or Q1+Q2 share (the summary CSV and the PDF follow the current order) and exported with one click as a dashboard PDF. Click a faculty name to expand all papers retrieved for that person, including those not counted, each with an “Open in WoS” link (needs an internet connection and WoS access).
 
-**Authors**: Chiang Kuei-Hung (Medical Informatics, Year 3, Class A) Yeh Jui-Ying (Medicine, Year 2, Class B) and 李昆樺 (Medicine, Year 5, Class B), College of Medicine, China Medical University, Taiwan · 2026/11
+**Authors**: Chiang Kuei-Hung (Medical Informatics, Year 3, Class A) Yeh Jui-Ying (Medicine, Year 2, Class B) and Li Kun-Hua (Medicine, Year 5, Class B), College of Medicine, China Medical University, Taiwan · 2026/11
+
+> Disclaimer: This tool matches Web of Science records to teachers automatically by name and affiliation address, so results may include misses or mismatches (same names, spelling differences, incomplete bylines, etc.). Figures are for internal reference only; please verify manually before official use. Journal quartiles and JIF should follow Clarivate's official data. This is an unofficial student-made tool and does not represent the views of China Medical University or Clarivate.
 
 ## Features
 - An eight-step guided workflow: audit scope → faculty roster → English names → WoS data → matching → journal quality → manual review → report

@@ -219,7 +219,7 @@ jobs:
           - **其他英文拼法**：英文姓名步驟新增欄位，同一位老師的多種拼法會同時用於檢索式與比對；名單檔也可含「其他英文拼法」欄。
           - **舊專案自動更新**：開啟舊專案時，若本校地址規則仍是舊版預設，會自動換成新版（新增 CMU／CMUH Taichung 縮寫）；自訂過的規則不動、只提醒。
           - **手冊與說明**：圖解使用說明書改用新版報表畫面（Q1／Q1＋Q2 為不重複論文），並補上新功能說明與常見問題。
-          - **製作團隊**：新增作者 醫五乙 李昆樺。
+          - **製作團隊**：新增作者 醫五乙 李昆樺（Li Kun-Hua）；新增免責聲明（報表、說明、README）。
           - Report: new checklist (possibly-missed authors with one-click alias; per-teacher check for 0-paper teachers); new "other spellings" field used in queries and matching; old projects' address rule is auto-upgraded; manual refreshed; author added.
 
           ## 下載 Download
@@ -234,6 +234,9 @@ jobs:
           **First launch**: Windows: "More info" → "Run anyway". Mac: right-click the app → "Open".
 
           本版本已通過自動自我檢查與 Microsoft Defender 掃描。This build passed automated self-tests and a Microsoft Defender scan.
+
+          **免責聲明**：本工具以姓名與單位地址自動比對 Web of Science 資料，可能有漏抓或誤判，數字僅供內部參考，正式使用前請人工核對；非官方學生作品，不代表中國醫藥大學或 Clarivate 的立場。
+          **Disclaimer**: Automatic name/address matching against Web of Science may miss or mismatch records; figures are for internal reference only and should be verified manually. Unofficial student-made tool; does not represent China Medical University or Clarivate.
           NOTES
           sed -i 's/^          //' notes.md
           gh release create "$TAG" rel/* --target "${{ github.sha }}" --title "教師論文盤點工具 $TAG" --notes-file notes.md --latest
