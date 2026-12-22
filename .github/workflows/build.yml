@@ -220,6 +220,8 @@ jobs:
           - **修正**：先前版本匯入 WoS 檔時沒有保留作者縮寫與通訊作者欄位，造成「疑似漏抓」清單不會出現。**請把 WoS 網頁匯出檔（Full Record）重新匯入一次。**
           - New: assign each paper to a single teacher by contribution order (corresponding → equal corresponding → first → equal first → second …), with PubMed lookup for equal contribution and manual override. Fixed: author abbreviations and corresponding-author data were dropped on import, so the "possibly missed" list never appeared; please re-import WoS Full Record files.
 
+          完整更新日誌 Full changelog: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)
+
           ## 下載 Download
           | 電腦 Computer | 檔案 File |
           |---|---|

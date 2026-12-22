@@ -488,7 +488,7 @@ const roleRank = (role, idx) => { const r = ROLES.indexOf(role); return r >= 0 ?
 function attribute(rows, records, decisions, opt) {
   opt = opt || {}; const R = {}; records.forEach(r => { const u = r['UT (Unique WOS ID)']; if (!R[u]) R[u] = r; });
   const by = new Map(); rows.forEach(r => { if (!counted(r, decisions)) return; if (!by.has(r.ut)) by.set(r.ut, []); by.get(r.ut).push(r); });
-  const res = { papers: [], win: {}, role: {}, stat: { total: 0, withCorr: 0, multi: 0, flagged: 0, manual: 0 } };
+  const res = { papers: [], win: {}, role: {}, owner: {}, stat: { total: 0, withCorr: 0, multi: 0, flagged: 0, manual: 0 } };
   for (const [ut, L] of by) {
     const rec = R[ut] || {}; const co = corrAuthors(rec); const eq = equalRoles((opt.equal || {})[ut], co.idx); const flags = []; const best = {};
     L.forEach(r => {
@@ -510,7 +510,7 @@ function attribute(rows, records, decisions, opt) {
     if (eq.unclear.length && cands.some(c => eq.unclear.includes(c.idx) && c.src !== 'manual')) flags.push('PubMed 標示相同貢獻，但無法判斷對象');
     if (cands.some((c, i) => cands.some((d, j) => j > i && d.idx === c.idx))) flags.push('同一作者對到多位同名教師');
     if (!co.has && cands.length > 1 && !cands.some(c => c.src === 'manual')) flags.push('沒有通訊作者資料，只依作者順序');
-    const w = cands[0]; res.win[w.id] = w; cands.forEach(c => { res.role[c.id] = c; });
+    const w = cands[0]; res.win[w.id] = w; res.owner[ut] = w.tid; cands.forEach(c => { res.role[c.id] = c; });
     const r0 = L[0]; res.papers.push({ ut, title: r0.title, journal: r0.journal, year: r0.year, doi: r0.doi, issn: r0.issn, eissn: r0.eissn, cands, winner: w, flags, hasCorr: co.has });
     res.stat.total++; if (co.has) res.stat.withCorr++; if (cands.length > 1) res.stat.multi++; if (flags.length) res.stat.flagged++; if (cands.some(c => c.src === 'manual')) res.stat.manual++;
   }

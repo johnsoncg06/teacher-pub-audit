@@ -683,7 +683,7 @@ const roleRank = (role, idx) => { const r = ROLES.indexOf(role); return r >= 0 ?
 function attribute(rows, records, decisions, opt) {
   opt = opt || {}; const R = {}; records.forEach(r => { const u = r['UT (Unique WOS ID)']; if (!R[u]) R[u] = r; });
   const by = new Map(); rows.forEach(r => { if (!counted(r, decisions)) return; if (!by.has(r.ut)) by.set(r.ut, []); by.get(r.ut).push(r); });
-  const res = { papers: [], win: {}, role: {}, stat: { total: 0, withCorr: 0, multi: 0, flagged: 0, manual: 0 } };
+  const res = { papers: [], win: {}, role: {}, owner: {}, stat: { total: 0, withCorr: 0, multi: 0, flagged: 0, manual: 0 } };
   for (const [ut, L] of by) {
     const rec = R[ut] || {}; const co = corrAuthors(rec); const eq = equalRoles((opt.equal || {})[ut], co.idx); const flags = []; const best = {};
     L.forEach(r => {
@@ -705,7 +705,7 @@ function attribute(rows, records, decisions, opt) {
     if (eq.unclear.length && cands.some(c => eq.unclear.includes(c.idx) && c.src !== 'manual')) flags.push('PubMed 標示相同貢獻，但無法判斷對象');
     if (cands.some((c, i) => cands.some((d, j) => j > i && d.idx === c.idx))) flags.push('同一作者對到多位同名教師');
     if (!co.has && cands.length > 1 && !cands.some(c => c.src === 'manual')) flags.push('沒有通訊作者資料，只依作者順序');
-    const w = cands[0]; res.win[w.id] = w; cands.forEach(c => { res.role[c.id] = c; });
+    const w = cands[0]; res.win[w.id] = w; res.owner[ut] = w.tid; cands.forEach(c => { res.role[c.id] = c; });
     const r0 = L[0]; res.papers.push({ ut, title: r0.title, journal: r0.journal, year: r0.year, doi: r0.doi, issn: r0.issn, eissn: r0.eissn, cands, winner: w, flags, hasCorr: co.has });
     res.stat.total++; if (co.has) res.stat.withCorr++; if (cands.length > 1) res.stat.multi++; if (flags.length) res.stat.flagged++; if (cands.some(c => c.src === 'manual')) res.stat.manual++;
   }
@@ -1034,18 +1034,20 @@ function paperDetail(tid, ncol) {
   const nc = L.filter(x => x.c).length;
   return `<tr class="det"><td class="tdet" colspan="${ncol}"><p class="small" style="margin:0 0 6px">共抓到 ${L.length} 筆（採計 ${nc} 筆，不採計 ${L.length - nc} 筆）</p>
 <table class="pt"><thead><tr><th>論文標題</th><th>期刊</th><th>年</th><th>分區／JIF</th><th>判定</th><th>採計</th>${A ? '<th>貢獻角色</th><th>歸屬</th>' : ''}<th>WoS</th></tr></thead><tbody>${L.map(({ r, c }) => { const q = Core.jcrLookup(r, J) || [null, '', '']; const d = S.decisions[r.id];
-    return `<tr class="${c ? '' : 'no'}"><td translate="no">${esc(r.title)}</td><td translate="no">${esc(r.journal)}</td><td>${esc(r.year)}</td><td>${esc(q[1] || '—')}${q[0] != null ? ' / ' + esc(q[0]) : ''}</td><td>${TIER_SHORT[r.tier]}${d ? '，' + (d === 'yes' ? '本人' : '非本人') : ''}</td><td>${c ? '採計' : '不採計'}</td>${A ? (c && A.role[r.id] ? `<td>${Core.roleLabel(A.role[r.id].role, A.role[r.id].idx)}</td><td>${A.win[r.id] ? '<b>本人</b>' : `<span translate="no">${esc(tById(A.papers.find(p => p.ut === r.ut).winner.tid).zh)}</span>`}</td>` : '<td>—</td><td>—</td>') : ''}<td><a href="${esc(wosUrl(r.ut))}" target="_blank" rel="noopener" data-ext>在 WoS 開啟</a></td></tr>`; }).join('')}</tbody></table></td></tr>`;
+    return `<tr class="${c ? '' : 'no'}"><td translate="no">${esc(r.title)}</td><td translate="no">${esc(r.journal)}</td><td>${esc(r.year)}</td><td>${esc(q[1] || '—')}${q[0] != null ? ' / ' + esc(q[0]) : ''}</td><td>${TIER_SHORT[r.tier]}${d ? '，' + (d === 'yes' ? '本人' : '非本人') : ''}</td><td>${c ? '採計' : '不採計'}</td>${A ? (c && A.role[r.id] ? `<td>${Core.roleLabel(A.role[r.id].role, A.role[r.id].idx)}</td><td>${A.win[r.id] ? '<b>本人</b>' : `<span translate="no">${esc(tById(A.owner[r.ut]).zh)}</span>`}</td>` : '<td>—</td><td>—</td>') : ''}<td><a href="${esc(wosUrl(r.ut))}" target="_blank" rel="noopener" data-ext>在 WoS 開啟</a></td></tr>`; }).join('')}</tbody></table></td></tr>`;
 }
 const SORTS = [['dept', '照系所排序'], ['papers', '照論文數排序'], ['q12', '照Q1+Q2%數排序']];
 const rankMode = () => S.countMode === 'rank';
-const attribution = () => Core.attribute(ROWS, REC, S.decisions, { roles: S.roles, equal: S.equal });
+// 同一次畫面更新會用到多次歸屬結果，只計算一次；render() 開始時與本次執行結束後清除
+let ATTR = null;
+function attribution() { if (!ATTR) { ATTR = Core.attribute(ROWS, REC, S.decisions, { roles: S.roles, equal: S.equal }); Promise.resolve().then(() => { ATTR = null; }); } return ATTR; }
 const eachSummary = () => Core.summarize(S.teachers, ROWS, S.decisions, JCR());
 const sortedSummary = () => Core.sortSummary(rankMode() ? Core.summarize(S.teachers, ROWS, S.decisions, JCR(), attribution()) : eachSummary(), S.reportSort || 'dept');
 const RANK_RULE = '通訊作者 → 相同貢獻於通訊作者 → 第一作者 → 相同貢獻於第一作者 → 第二作者 → 第三作者，依此類推';
 const SRC_LABEL = { wos: 'WoS 通訊作者欄', pubmed: 'PubMed 標記', order: '作者順序', manual: '人工指定' };
 const roleSelect = c => `<select data-role-id="${esc(c.id)}" aria-label="貢獻角色" style="width:auto;min-width:150px">${[['', c.src === 'manual' ? '恢復自動判定' : '自動：' + Core.roleLabel(c.role, c.idx)], ...Core.ROLES.map(r => [r, Core.roleLabel(r)]), ['pos', '僅依作者順序']].map(([v, l]) => `<option value="${v}" ${(S.roles[c.id] || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 // 同一篇出現在多個檔案時以先匯入者為準；先匯入者（如 API）沒有通訊作者資料時，由後匯入的 Full Record 補上，不影響原本的採計判定
-function recompute() { const at = new Map(); REC = []; S.files.forEach(f => f.recs.forEach(r => { const u = r['UT (Unique WOS ID)']; if (!at.has(u)) { at.set(u, REC.length); REC.push(r); return; }
+function recompute() { ATTR = null; const at = new Map(); REC = []; S.files.forEach(f => f.recs.forEach(r => { const u = r['UT (Unique WOS ID)']; if (!at.has(u)) { at.set(u, REC.length); REC.push(r); return; }
     const i = at.get(u), o = REC[i]; if (!o['Reprint Addresses'] && r['Reprint Addresses'] && String(o['Author Full Names']).split(';').length === String(r['Author Full Names']).split(';').length) REC[i] = Object.assign({}, o, { 'Authors': r['Authors'], 'Reprint Addresses': r['Reprint Addresses'], 'Pubmed Id': o['Pubmed Id'] || r['Pubmed Id'] }); })); ROWS = REC.length && S.teachers.length ? Core.matchPapers(S.teachers, REC, S.cfg.aff) : []; }
 // 舊專案的地址規則若仍是舊版預設值（沒有 CMU/CMUH Taichung），自動升級為新版預設；使用者自訂過的不動，只提示
 const OLD_AFF = 'China Med(?:ical)? Univ|Chinese Med Univ|China Med Coll';
@@ -1200,7 +1202,7 @@ function renderBar() {
   const next = S.step < STEPS.length - 1 ? `<button class="btn primary lg" data-go="${S.step + 1}" ${ok ? '' : 'disabled'}>${S.step === 0 ? '開始' : '繼續'}</button>` : `<button class="btn primary lg" data-act="expSum">匯出彙總表</button>`;
   $('#actionbar').innerHTML = `<div class="row" style="gap:14px">${back}<span class="status" style="opacity:${STATUS ? 1 : 0}">${esc(STATUS)}</span></div><div class="row" style="gap:14px"><span class="hint">${esc(hint)}</span>${next}</div>`;
 }
-function render() { renderNav(); $('#main').innerHTML = (ERR ? `<div class="note err" role="alert"><div>${esc(ERR)}</div><button class="btn plain sm" data-act="dismiss">關閉</button></div>` : '') + VIEWS[S.step](); renderBar(); }
+function render() { ATTR = null; renderNav(); $('#main').innerHTML = (ERR ? `<div class="note err" role="alert"><div>${esc(ERR)}</div><button class="btn plain sm" data-act="dismiss">關閉</button></div>` : '') + VIEWS[S.step](); renderBar(); }
 const head = (title, lede) => `<p class="eyebrow">步驟 ${S.step + 1}／${STEPS.length}</p><h1>${title}</h1><p class="lede">${lede}</p>`;
 const dropZone = (title, hint, act, multi) => `<div class="drop"><div class="ico">${ICON.tray}</div><b>${title}</b><p class="small">${hint}</p><button class="btn" data-act="${act}">選擇檔案…</button></div>`;
 const FMT = '可使用 Excel（.xlsx、.xls）或 CSV 檔';

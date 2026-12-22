@@ -25,15 +25,15 @@ Web of Science 年度論文與期刊品質盤點工具的桌面版。介面與�
 | Mac（Intel 處理器） | [**Mac（Intel）.dmg**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Mac_Intel.dmg) |
 | 使用說明書 | [**圖解使用說明書 PDF**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) |
 
-不確定 Mac 的晶片：蘋果選單 →「關於這台 Mac」，「晶片」為 Apple M 開頭選 Apple 晶片版，「處理器」為 Intel 選 Intel 版。所有版本與更新紀錄見 [Releases](https://github.com/johnsoncg06/teacher-pub-audit/releases)。
+不確定 Mac 的晶片：蘋果選單 →「關於這台 Mac」，「晶片」為 Apple M 開頭選 Apple 晶片版，「處理器」為 Intel 選 Intel 版。各版本的更新內容見[更新日誌](CHANGELOG.md)，所有安裝檔見 [Releases](https://github.com/johnsoncg06/teacher-pub-audit/releases)。
 
 ## 使用說明書
 
-- [**線上閱讀圖解使用說明書**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf)（PDF，32 頁，在 GitHub 上直接開啟）
+- [**線上閱讀圖解使用說明書**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf)（PDF，35 頁，在 GitHub 上直接開啟）
 - [**下載說明書 PDF**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf)（隨最新版本發布）
 - App 內按「說明與常見問題」（⌘? 或 Ctrl+?、F1）可搜尋相同內容
 
-說明書內容：安裝與開啟、八個操作步驟的圖解、申請 WoS 帳號與 Starter API Key、API 自動取得與網頁匯出兩種取得方式、報表欄位說明、資料儲存、更新與移除，以及 63 則常見問題。
+說明書內容：安裝與開啟、八個操作步驟的圖解、申請 WoS 帳號與 Starter API Key、API 自動取得與網頁匯出兩種取得方式、報表欄位說明、資料儲存、更新與移除，以及常見問題。
 
 **操作流程**
 
