@@ -32,8 +32,9 @@ const clean = t => STRIP.reduce((a, re) => a.replace(re, ''), t);
     };
     for (let i = 0; i < 8; i++) { await p.evaluate(i => go(i), i); await p.waitForTimeout(200); await scan('步驟' + (i + 1)); }
     await p.evaluate(() => { reviewFilter.mode = 'all'; go(6); }); await p.waitForTimeout(200); await scan('審核(全部)');
+    await p.evaluate(() => { S.countMode = 'rank'; attrAll = true; reportOpen.add('t1'); S.equal = { 'WOS:DEMO000001': [0, 2] }; S.equalInfo = { asked: 31, found: 20, tagged: 1 }; REC[0]['Reprint Addresses'] = ''; go(7); }); await p.waitForTimeout(250); await scan('貢獻順位');
     await p.evaluate(() => { S.cfg.mode = 'api'; go(3); }); await p.waitForTimeout(200); await scan('API 取得');
-    check(`${L} 無漏譯文字`, bad.size === 0, [...bad].slice(0, 10).map(([t, s]) => s + '｜' + t.slice(0, 60)));
+    check(`${L} 無漏譯文字`, bad.size === 0, [...bad].slice(0, +(process.env.N || 10)).map(([t, s]) => s + '｜' + t.slice(0, +(process.env.W || 60))));
     check(`${L} 無頁面錯誤`, errs.length === 0, errs);
     await ctx.close();
   }

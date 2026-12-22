@@ -60,6 +60,27 @@ const fs = require('fs'); const { chromium, url, check, done } = require('./help
   await p.fill('.tAlias[data-id="zz"]', 'Nobody, Zero-Alias'); await p.dispatchEvent('.tAlias[data-id="zz"]', 'change'); await p.waitForTimeout(200);
   check('其他英文拼法寫入名單並更新檢索寫法', (await p.evaluate(() => tById('zz').alias)) === 'Nobody, Zero-Alias' && (await p.textContent('[data-var="zz"]')).includes('Nobody, Zero-Alias'));
   await p.evaluate(() => { S.teachers = S.teachers.filter(t => t.id !== 'zz'); recompute(); go(7); }); await p.waitForTimeout(300);
+  console.log('貢獻順位歸屬');
+  const sumCol = async n => { const h = await p.$$eval('table.sum thead th', x => x.map(y => y.textContent)); const i = h.indexOf(n); return (await p.$$eval('table.sum tbody tr', (r, i) => r.map(x => +x.children[i].textContent), i)).reduce((a, b) => a + b, 0); };
+  await p.evaluate(() => go(7)); await p.waitForTimeout(200); const eachN = await sumCol('採計篇數');
+  await p.click('[data-cmode="rank"]'); await p.waitForTimeout(250); const tot = +(await p.textContent('.stats .stat b')), rankN = await sumCol('採計篇數');
+  check('切換後各教師加總＝不重複論文數，且小於各自計算', rankN === tot && eachN > rankN, { eachN, rankN, tot });
+  check('參與篇數＝原本各自計算的篇數', (await sumCol('參與篇數')) === eachN);
+  await p.click('#attrDet summary'); await p.click('#attrAll'); await p.waitForTimeout(200);
+  const before2 = await p.evaluate(() => { const a = attribution().papers.find(x => x.cands.length > 1); return { ut: a.ut, w: a.winner.tid, other: a.cands[1].id, otid: a.cands[1].tid, wid: a.winner.id }; });
+  await p.selectOption(`select[data-role-id="${before2.wid}"]`, 'pos'); await p.waitForTimeout(150); await p.selectOption(`select[data-role-id="${before2.other}"]`, 'corr'); await p.waitForTimeout(150);
+  check('人工指定角色後改變歸屬並存入專案', (await p.evaluate(ut => attribution().papers.find(x => x.ut === ut).winner.tid, before2.ut)) === before2.otid && (await p.evaluate(() => Object.keys(S.roles).length)) === 2);
+  const at = await dl('[data-act="expAttr"]'); check('歸屬明細 CSV：每篇一列', at.trim().split('\n').length === tot + 1 && at.includes('歸屬教師'), at.slice(0, 200));
+  await p.route('**/eutils.ncbi.nlm.nih.gov/**', r => r.request().url().includes('esearch') ? r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: '{"esearchresult":{"idlist":["1"]}}' }) : r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: '<PubmedArticle><PMID>1</PMID><ELocationID EIdType="doi">10.5/x</ELocationID><AuthorList><Author EqualContrib="Y"><LastName>Aa</LastName><Initials>B</Initials></Author><Author EqualContrib="Y"><LastName>Wang</LastName><Initials>SF</Initials></Author></AuthorList></PubmedArticle>' }));
+  // 真正走一次檔案匯入：確認通訊作者與縮寫欄位沒有在匯入時遺失
+  const csvIn = ['Authors,Author Full Names,Article Title,Source Title,Document Type,Addresses,Reprint Addresses,ISSN,eISSN,Publication Year,DOI,UT (Unique WOS ID)', '"Aa, B; Wang, SF; Lee, YP","Aa, Bb; Wang, Shih-Fan; Lee, Yang-Pen",Imported,SCIENTIFIC REPORTS,Article,"[Aa, Bb; Wang, Shih-Fan; Lee, Yang-Pen] Demo Univ, Taichung, Taiwan.","Lee, YP (corresponding author), Demo Univ, Taichung, Taiwan.",2045-2322,,2025,10.5/X,WOS:IMP1'].join('\n');
+  await p.evaluate(t => importWoS([new File([t], 'imp.csv')]), csvIn); await p.evaluate(() => go(7)); await p.waitForTimeout(200);
+  const imp = () => p.evaluate(() => attribution().papers.find(x => x.ut === 'WOS:IMP1').cands.map(c => c.tid + ':' + c.role + ':' + c.src).join(','));
+  check('匯入檔的通訊作者有保留並用於歸屬', (await imp()) === 't2:corr:wos,t1:nth:order', await imp());
+  await p.click('[data-act="pmEqual"]'); await p.waitForFunction(() => S.equalInfo && !EQ, null, { timeout: 15000 });
+  check('PubMed 查詢後標出相同貢獻於第一作者', (await imp()) === 't2:corr:wos,t1:cofirst:pubmed', await imp());
+  await p.evaluate(() => { S.files = S.files.filter(f => f.name !== 'imp.csv'); S.roles = {}; S.equal = {}; S.equalInfo = null; attrAll = false; rankPanel.open = false; recompute(); render(); }); await p.click('[data-cmode="each"]'); await p.waitForTimeout(200);
+  check('切回後回到原本的計法', (await sumCol('採計篇數')) === eachN);
   console.log('展開論文清單');
   await p.click('[data-rsort="dept"]'); await p.waitForTimeout(150);
   const tid0 = await p.$eval('[data-tx]', e => e.dataset.tx); const want = await p.evaluate(id => ({ all: ROWS.filter(r => r.tid === id).length, cnt: ROWS.filter(r => r.tid === id && Core.counted(r, S.decisions)).length }), tid0);

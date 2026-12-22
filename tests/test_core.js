@@ -158,4 +158,43 @@ console.log('JCR 多學科取最佳分區');
   check('名單可匯入「其他英文拼法」欄', rt[0].alias === 'Kuo, Shu-Jun', rt[0]);
 }
 
+{
+  console.log('貢獻順位歸屬');
+  const rp = C.parseReprint('Lin, CC (corresponding author), China Med Univ, Dept Med, 91 Hsueh Shih Rd, Taichung, Taiwan.; Wang, XM; Li, Y (corresponding author), Natl Taiwan Univ, Taipei, Taiwan.; Lin, CC (corresponding author), Asia Univ, Taichung, Taiwan.');
+  check('解析通訊作者欄（多位、一組多人、同人多地址）', rp.map(x => x.name).join('|') === 'Lin, CC|Wang, XM|Li, Y|Lin, CC' && rp[1].addr.startsWith('Natl Taiwan Univ'), rp);
+  check('舊格式 (reprint author)', C.parseReprint('Kuo, SJ (reprint author), China Med Univ, Taichung, Taiwan.')[0].name === 'Kuo, SJ');
+  check('空白欄位', C.parseReprint('').length === 0 && C.parseReprint(undefined).length === 0);
+  const AF = 'China Med Univ', cmu = 'China Med Univ, Taichung, Taiwan';
+  const T = [['a', '甲', 'Lin, Chun-Chieh'], ['b', '乙', 'Wang, Xiao-Ming'], ['c', '丙', 'Chen, Yi-Hua'], ['d', '丁', 'Wu, Mei-Li']].map(x => ({ id: x[0], zh: x[1], en: x[2], include: true, dept: 'D', title: '' }));
+  let k = 0; const rec = (full, ab, RP) => ({ 'UT (Unique WOS ID)': 'WOS:' + (++k), 'Author Full Names': full.join('; '), 'Authors': ab.join('; '), 'Reprint Addresses': RP, 'Addresses': `[${full.join('; ')}] ${cmu}`, 'Article Title': 'T', 'Source Title': 'J', 'Publication Year': 2025, DOI: '' });
+  const A4 = ['Smith, John', 'Lin, Chun-Chieh', 'Wang, Xiao-Ming', 'Chen, Yi-Hua'], B4 = ['Smith, J', 'Lin, CC', 'Wang, XM', 'Chen, YH'];
+  const run = (r, o, dec) => { const L = [].concat(r); const rows = C.matchPapers(T, L, AF); return { rows, a: C.attribute(rows, L, dec || {}, o) }; };
+  const win = x => { const w = x.a.papers[0].winner; return w.tid + ':' + w.role; };
+  const cor = n => `${n} (corresponding author), ${cmu}.`;
+  check('通訊作者優先於作者順序', win(run(rec(A4, B4, cor('Chen, YH')))) === 'c:corr');
+  check('通訊作者非本院教師 → 依作者順序', win(run(rec(A4, B4, cor('Smith, J')))) === 'a:nth');
+  check('兩位通訊作者：第一位為通訊作者，其餘為相同貢獻', (x => win(x) === 'c:corr' && x.a.papers[0].cands[1].tid === 'b' && x.a.papers[0].cands[1].role === 'cocorr')(run(rec(A4, B4, cor('Chen, YH') + '; ' + cor('Wang, XM')))));
+  const r1 = rec(['Lin, Chun-Chieh', 'Wang, Xiao-Ming', 'Chen, Yi-Hua', 'Smith, John'], ['Lin, CC', 'Wang, XM', 'Chen, YH', 'Smith, J'], cor('Smith, J')); const u1 = r1['UT (Unique WOS ID)'];
+  check('第一作者優先於相同貢獻於第一作者', (x => win(x) === 'a:first' && x.a.papers[0].cands[1].role === 'cofirst' && x.a.papers[0].cands[2].role === 'nth')(run(r1, { equal: { [u1]: [0, 1] } })));
+  check('相同貢獻於通訊作者優先於第一作者', win(run(r1, { equal: { [u1]: [2, 3] } })) === 'c:cocorr');
+  const full = run(r1, { roles: { ['b|' + u1]: 'cocorr', ['c|' + u1]: 'cofirst' } }).a.papers[0].cands.map(c => c.tid + ':' + c.role).join(',');
+  check('完整順位：相同通訊 → 第一 → 相同第一', full === 'b:cocorr,a:first,c:cofirst', full);
+  check('相同貢獻於第一作者優先於第二作者', win(run(rec(['Smith, John', 'Lin, Chun-Chieh', 'Wang, Xiao-Ming'], ['Smith, J', 'Lin, CC', 'Wang, XM'], cor('Smith, J')), { roles: { ['b|WOS:' + k]: 'cofirst' } })) === 'b:cofirst');
+  check('人工指定「僅依作者順序」可取消通訊作者', (() => { const r = rec(A4, B4, cor('Chen, YH')); return win(run(r, { roles: { ['c|' + r['UT (Unique WOS ID)']]: 'pos' } })) === 'a:nth'; })());
+  check('判為非本人者不參與歸屬', (() => { const r = rec(A4, B4, cor('Chen, YH')); return win(run(r, {}, { ['c|' + r['UT (Unique WOS ID)']]: 'no' })) === 'a:nth'; })());
+  check('不連續的相同貢獻標記不自行推定，並提醒', (x => win(x) === 'a:first' && x.a.papers[0].flags.some(f => f.includes('PubMed')))(run(r1, { equal: { [u1]: [0, 2] } })));
+  const amb = rec(['Lin, Cheng-Chi', 'Lin, Chun-Chieh', 'Wang, Xiao-Ming'], ['Lin, CC', 'Lin, CC', 'Wang, XM'], cor('Lin, CC'));
+  check('通訊作者縮寫相同且地址相同 → 提醒', run(amb).a.papers[0].flags.some(f => f.includes('縮寫相同')));
+  amb['Addresses'] = `[Lin, Cheng-Chi] Natl Taiwan Univ, Taipei, Taiwan; [Lin, Chun-Chieh; Wang, Xiao-Ming] ${cmu}`;
+  check('通訊作者縮寫相同但地址不同 → 以地址區分', (x => win(x) === 'a:corr' && !x.a.papers[0].flags.length)(run(amb)));
+  const none = rec(A4, B4, ''); check('沒有通訊作者資料 → 提醒', run(none).a.papers[0].flags.some(f => f.includes('沒有通訊作者資料')));
+  const many = [rec(A4, B4, cor('Chen, YH')), rec(A4, B4, cor('Wang, XM')), rec(A4, B4, cor('Smith, J')), none, r1]; const mm = run(many);
+  const S1 = C.summarize(T, mm.rows, {}, {}, mm.a), S0 = C.summarize(T, mm.rows, {}, {}); const add = (S, f) => S.reduce((a, b) => a + b[f], 0);
+  check('歸屬後各教師加總＝不重複論文數', add(S1, '採計篇數') === 5 && add(S1, '採計篇數') === C.paperQuartiles(mm.rows, {}, {}).total, S1);
+  check('原本的計法不變（各自計算 15 篇次），參與篇數一致', add(S0, '採計篇數') === 15 && add(S1, '參與篇數') === 15 && !('通訊' in S0));
+  check('角色欄加總＝採計篇數', S1.every(x => x['通訊'] + x['同貢獻通訊'] + x['第一'] + x['同貢獻第一'] + x['其他順位'] === x['採計篇數']));
+  const xml = `<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID Version="1">111</PMID><Article><ELocationID EIdType="doi" ValidYN="Y">10.1/ABC</ELocationID><AuthorList CompleteYN="Y"><Author ValidYN="Y" EqualContrib="Y"><LastName>Lin</LastName><ForeName>Chun-Chieh</ForeName><Initials>CC</Initials></Author><Author ValidYN="Y" EqualContrib="Y"><LastName>Wang</LastName><Initials>XM</Initials></Author><Author ValidYN="Y"><LastName>Chen</LastName><Initials>YH</Initials></Author><Author ValidYN="Y"><CollectiveName>Grp</CollectiveName></Author><Author ValidYN="Y"><LastName>Smith</LastName><Initials>J</Initials></Author></AuthorList></Article></MedlineCitation><PubmedData><ReferenceList><Reference><ArticleIdList><ArticleId IdType="doi">10.9/ref</ArticleId></ArticleIdList></Reference></ReferenceList></PubmedData></PubmedArticle></PubmedArticleSet>`;
+  const pm = C.parsePubmed(xml); check('解析 PubMed 相同貢獻標記與 DOI', pm.length === 1 && pm[0].doi === '10.1/abc' && pm[0].authors.length === 4 && JSON.stringify(C.equalIndexes(pm[0], r1)) === '[0,1]', pm);
+}
+
 done();

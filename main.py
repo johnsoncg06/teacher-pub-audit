@@ -159,6 +159,21 @@ class Api:
         code, body = _request(self.version, params, k)
         return {"status": code, "body": body}
 
+    # ---- PubMed（查詢「相同貢獻」標記；只送出 DOI／PMID）----
+    def pubmed(self, kind, params):
+        if kind not in ("esearch", "efetch"):
+            return {"status": -1, "body": "不支援的查詢。"}
+        data = urllib.parse.urlencode({str(k): str(v) for k, v in dict(params or {}).items()}).encode("utf-8")
+        req = urllib.request.Request(f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/{kind}.fcgi", data=data,
+                                     headers={"User-Agent": "CMU-Teacher-Pub-Audit/1.0"})
+        try:
+            with urllib.request.urlopen(req, context=SSL_CTX, timeout=60) as r:
+                return {"status": r.status, "body": r.read().decode("utf-8", "replace")}
+        except urllib.error.HTTPError as e:
+            return {"status": e.code, "body": ""}
+        except Exception as e:  # 網路錯誤
+            return {"status": 0, "body": str(e)}
+
     # ---- 檔案 ----
     def save_file(self, name, content):
         import webview
