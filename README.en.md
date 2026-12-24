@@ -31,13 +31,15 @@ A desktop app for auditing faculty members' annual publications in Web of Scienc
 | Mac (Intel) | [**Mac (Intel) .dmg**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Mac_Intel.dmg) |
 | User manual | [**Illustrated manual PDF** (Traditional Chinese)](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) |
 
+**Windows users: please update to v1.0.38 or later.** It fixes the window not responding, and possibly crashing, right after launch. Just run the new installer; your saved data and API Key are kept.
+
 Not sure which Mac you have? Apple menu → "About This Mac": choose Apple silicon if "Chip" starts with Apple M, or Intel if "Processor" says Intel. All versions and change history are on the [Releases](https://github.com/johnsoncg06/teacher-pub-audit/releases) page.
 
 Release notes: [CHANGELOG.md](CHANGELOG.md) (Traditional Chinese)
 
 ## User manual
 
-- [**Read the illustrated manual online**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 35 pages, opens directly on GitHub; Traditional Chinese)
+- [**Read the illustrated manual online**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 36 pages, opens directly on GitHub; Traditional Chinese)
 - [**Download the manual (PDF)**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) (published with each release)
 - Inside the app, "說明與常見問題" (Help & FAQ; ⌘? or Ctrl+?, F1) offers the same content with search
 

@@ -14,7 +14,8 @@ OutputBaseFilename=TeacherPubAudit_Setup
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\TeacherPubAudit.exe
 UninstallDisplayName=教師論文盤點工具
-Compression=lzma2
+Compression=lzma2/ultra64
+LZMANumBlockThreads=1
 SolidCompression=yes
 WizardStyle=modern
 VersionInfoVersion=1.0.0
@@ -27,6 +28,10 @@ Name: "zh"; MessagesFile: "{#LangFile}"
 
 [Tasks]
 Name: "desktopicon"; Description: "在桌面建立捷徑"; GroupDescription: "捷徑："
+
+; 更新時先清掉舊版程式元件，避免留下不再使用的檔案（使用者的專案資料與 API Key 存在別處，不受影響）
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 Source: "dist\TeacherPubAudit\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

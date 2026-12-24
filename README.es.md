@@ -31,13 +31,15 @@ Una aplicación de escritorio para revisar las publicaciones anuales del profeso
 | Mac (procesador Intel) | [**Mac (Intel) .dmg**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Mac_Intel.dmg) |
 | Manual de usuario | [**Manual ilustrado en PDF** (chino tradicional)](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) |
 
+**Usuarios de Windows: actualicen a la versión v1.0.38 o posterior.** Corrige el problema por el que la ventana dejaba de responder, y podía cerrarse, justo después de abrir la aplicación. Basta con ejecutar el nuevo instalador; los datos guardados y la API Key se conservan.
+
 ¿No sabes qué Mac tienes? Menú Apple → «Acerca de este Mac»: elige la versión Apple silicon si «Chip» empieza por Apple M, o la versión Intel si «Procesador» indica Intel. Todas las versiones y el historial de cambios están en la página de [Releases](https://github.com/johnsoncg06/teacher-pub-audit/releases).
 
 Registro de cambios: [CHANGELOG.md](CHANGELOG.md) (chino tradicional)
 
 ## Manual de usuario
 
-- [**Leer el manual ilustrado en línea**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 35 páginas, se abre directamente en GitHub; chino tradicional)
+- [**Leer el manual ilustrado en línea**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 36 páginas, se abre directamente en GitHub; chino tradicional)
 - [**Descargar el manual (PDF)**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) (se publica con cada versión)
 - Dentro de la aplicación, «說明與常見問題» (Ayuda y preguntas frecuentes; ⌘? o Ctrl+?, F1) ofrece el mismo contenido con búsqueda
 

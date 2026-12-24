@@ -41,6 +41,11 @@ console.log('JCR 對照與彙總');
 global.window = {}; eval(require('fs').readFileSync(require('path').join(__dirname, '../src/jcr_data.js'), 'utf8'));
 const J = window.JCR_BUILTIN;
 check('內建資料筆數合理（>30000）', Object.keys(J).length > 30000);
+{ // app.html 內的縮小版展開後，必須與 src/jcr_data.js 逐筆相同
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../app.html'), 'utf8'); const code = html.match(/<script>\n(\(function\(\)\{const Q=[\s\S]*?)\n<\/script>/)[1];
+  const w = {}; new Function('window', code)(w); const P = w.JCR_BUILTIN; const ks = Object.keys(J);
+  check('縮小版期刊資料與原始資料逐筆相同', ks.length === Object.keys(P).length && ks.every(k => P[k] && P[k].length === 3 && P[k].every((v, i) => v === J[k][i])) && w.JCR_BUILTIN_INFO === window.JCR_BUILTIN_INFO, [ks.length, Object.keys(P).length]);
+}
 check('以 ISSN 查得期刊品質', (C.jcrLookup(R[0], J) || [])[1] === 'Q1');
 const sum = C.summarize([{ id: 't1', zh: '王示範', dept: '系', title: '', en: 'Wang, Shih-Fan', include: true }], R, {}, J);
 check('彙總：採計 2 篇、Q1 兩篇', sum[0]['採計篇數'] === 2 && sum[0]['Q1'] === 2, sum[0]);

@@ -94,7 +94,7 @@ class Api:
     """提供給網頁介面呼叫的功能（window.pywebview.api.*）。API Key 不會回傳給網頁。"""
 
     def __init__(self):
-        self.window = None
+        self._window = None  # 必須以底線開頭：pywebview 會掃描公開屬性，掃到視窗物件在 Windows 上會當掉
         self.version = None
 
     # ---- 環境 ----
@@ -175,34 +175,41 @@ class Api:
             return {"status": 0, "body": str(e)}
 
     # ---- 檔案 ----
+    @staticmethod
+    def _write(path, data):
+        try:
+            with open(path, "wb") as f:
+                f.write(data)
+        except PermissionError:  # Windows 上最常見：同名檔案正開在 Excel 裡
+            return {"ok": False, "message": "檔案正在使用中或沒有寫入權限。請先關閉已開啟的同名檔案（例如 Excel），再匯出一次。"}
+        except OSError as e:
+            return {"ok": False, "message": str(e)}
+        return {"ok": True, "path": path}
+
     def save_file(self, name, content):
         import webview
         try:
-            path = self.window.create_file_dialog(webview.SAVE_DIALOG, save_filename=name)
+            path = self._window.create_file_dialog(webview.SAVE_DIALOG, save_filename=name)
         except Exception as e:
             return {"ok": False, "message": str(e)}
         if not path:
             return {"ok": False, "cancelled": True}
         if isinstance(path, (list, tuple)):
             path = path[0]
-        with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write(content)
-        return {"ok": True, "path": path}
+        return self._write(path, content.encode("utf-8"))
 
     def save_file_b64(self, name, b64):
         import base64
         import webview
         try:
-            path = self.window.create_file_dialog(webview.SAVE_DIALOG, save_filename=name)
+            path = self._window.create_file_dialog(webview.SAVE_DIALOG, save_filename=name)
         except Exception as e:
             return {"ok": False, "message": str(e)}
         if not path:
             return {"ok": False, "cancelled": True}
         if isinstance(path, (list, tuple)):
             path = path[0]
-        with open(path, "wb") as f:
-            f.write(base64.b64decode(b64))
-        return {"ok": True, "path": path}
+        return self._write(path, base64.b64decode(b64))
 
     def open_print(self, html_text):
         fd, path = tempfile.mkstemp(suffix=".html", prefix="論文盤點報表_")
@@ -240,7 +247,7 @@ def main():
         pass
     url = Path(resource("app.html")).as_uri()
     win = webview.create_window(APP_TITLE, url, js_api=api, width=1320, height=880, min_size=(1000, 680))
-    api.window = win
+    api._window = win
     webview.start(private_mode=False, storage_path=data_dir())
 
 
@@ -322,16 +329,19 @@ def selftest_gui(out_path):
                 "typeof window.pywebview!=='undefined' && window.pywebview.api ? typeof window.pywebview.api.key_status : 'missing'")
             res["title"] = w.evaluate_js("document.title")
             res["steps"] = w.evaluate_js("document.querySelectorAll('[data-step], .step').length")
+            res["leaked"] = w.evaluate_js("Object.keys(window.pywebview.api).filter(k => k.startsWith('window')).length")
         except Exception as e:  # noqa: BLE001
             res["err"] = f"{type(e).__name__}: {e}"
         finish()
 
-    w = webview.create_window("selftest", Path(resource("app.html")).as_uri(), js_api=Api(), width=1000, height=700)
+    api = Api()
+    w = webview.create_window("selftest", Path(resource("app.html")).as_uri(), js_api=api, width=1000, height=700)
+    api._window = w  # 和正式啟動一樣掛上視窗，才測得到這類問題
     w.events.loaded += on_loaded
     threading.Timer(90, finish).start()
     webview.start(private_mode=True)
     finish()
-    return res.get("bridge") == "function"
+    return res.get("bridge") == "function" and res.get("leaked") == 0
 
 
 if __name__ == "__main__":

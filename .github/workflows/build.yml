@@ -22,6 +22,7 @@ env:
     --exclude-module pydoc_data --exclude-module test --exclude-module lib2to3
     --exclude-module xmlrpc --exclude-module setuptools
     --exclude-module pip --exclude-module pkg_resources
+    --exclude-module asyncio --exclude-module multiprocessing --exclude-module sqlite3
     --exclude-module webview.platforms.qt --exclude-module webview.platforms.gtk
     --exclude-module webview.platforms.cef --exclude-module webview.platforms.android
     --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6
@@ -62,6 +63,18 @@ jobs:
           --hidden-import clr --hidden-import keyring.backends.Windows
           --exclude-module webview.platforms.cocoa --exclude-module keyring.backends.macOS
           $COMMON_EXCLUDES main.py
+      - name: 移除 64 位元 Windows 10／11 用不到的檔案
+        shell: pwsh
+        run: |
+          $i = "dist/TeacherPubAudit/_internal"
+          $lib = "$i/webview/lib"
+          # Android、ARM64、x86 專用檔（資料夾要保留，pywebview 啟動時會檢查資料夾是否存在）
+          foreach ($f in "$lib/pywebview-android.jar", "$lib/WebBrowserInterop.x86.dll", "$i/pythonnet/runtime/Python.Runtime.xml", "$i/clr_loader/ffi/dlls/x86") { if (Test-Path $f) { Remove-Item -Recurse -Force $f } }
+          foreach ($a in "win-arm64", "win-x86") { Remove-Item -Force "$lib/runtimes/$a/native/*"; Set-Content "$lib/runtimes/$a/native/unused.txt" "not used on x64" }
+          # Windows 10 起作業系統內建的 Universal CRT
+          Remove-Item -Force "$i/api-ms-win-*.dll", "$i/ucrtbase.dll" -ErrorAction SilentlyContinue
+          Get-ChildItem dist -Recurse -File | Sort-Object Length -Descending | Select-Object -First 25 @{n="KB";e={[math]::Round($_.Length/1KB)}}, Name | Format-Table | Out-Host
+          "合計 MB：" + [math]::Round((Get-ChildItem dist -Recurse -File | Measure-Object Length -Sum).Sum/1MB, 2)
       - name: 自我檢查（元件、鑰匙圈、HTTPS）
         shell: pwsh
         run: |
@@ -74,6 +87,9 @@ jobs:
           $p = Start-Process dist/TeacherPubAudit/TeacherPubAudit.exe -ArgumentList "--selftest-gui","gui.json" -Wait -PassThru
           Get-Content gui.json
           if ($p.ExitCode -ne 0) { throw "視窗自我檢查失敗" }
+      - name: 自我檢查（啟動後立刻連續點擊，視窗必須一直有回應）
+        shell: pwsh
+        run: ./tests/win_click.ps1 -Exe dist/TeacherPubAudit/TeacherPubAudit.exe
       - name: 製作安裝程式
         shell: pwsh
         run: |
@@ -92,6 +108,11 @@ jobs:
           Copy-Item out/TeacherPubAudit_Setup.exe "out/教師論文盤點工具_安裝程式.exe"
           Remove-Item out/TeacherPubAudit_Setup.exe
           Get-ChildItem out | Select-Object Name, @{n="MB";e={[math]::Round($_.Length/1MB,2)}}
+      - name: 自我檢查（實際安裝後再點擊一次）
+        shell: pwsh
+        run: |
+          Start-Process "out\教師論文盤點工具_安裝程式.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          ./tests/win_click.ps1 -Exe "$env:LOCALAPPDATA\Programs\TeacherPubAudit\TeacherPubAudit.exe"
       - name: Windows Defender 掃描
         shell: pwsh
         run: |
@@ -149,7 +170,7 @@ jobs:
       - name: 移除 Windows 專用檔案
         run: |
           APP="dist/TeacherPubAudit.app"
-          find "$APP" \( -name "*.dll" -o -name "*.exe" -o -name "*.pdb" \) -print -delete
+          find "$APP" \( -name "*.dll" -o -name "*.exe" -o -name "*.pdb" -o -name "*.jar" \) -print -delete
           find "$APP" -type d -empty -delete || true
       - name: 設定顯示名稱
         run: |
@@ -215,10 +236,11 @@ jobs:
           TAG="v1.0.${{ github.run_number }}"
           cat > notes.md <<'NOTES'
           ## 本版更新 What's new
-          - **新增「依貢獻順位歸屬（不重複）」**：報表上方可一鍵切換。每篇論文只歸給一位本院教師，順位為通訊作者 → 相同貢獻於通訊作者 → 第一作者 → 相同貢獻於第一作者 → 第二作者，依此類推。原本的計法保留。
-          - **相同貢獻**：可從 PubMed 自動補上出版社有標記的論文，其餘可人工指定；另可匯出「歸屬明細」。
-          - **修正**：先前版本匯入 WoS 檔時沒有保留作者縮寫與通訊作者欄位，造成「疑似漏抓」清單不會出現。**請把 WoS 網頁匯出檔（Full Record）重新匯入一次。**
-          - New: assign each paper to a single teacher by contribution order (corresponding → equal corresponding → first → equal first → second …), with PubMed lookup for equal contribution and manual override. Fixed: author abbreviations and corresponding-author data were dropped on import, so the "possibly missed" list never appeared; please re-import WoS Full Record files.
+          - **修正 Windows 版剛開啟時沒有回應、可能當掉的問題。Windows 使用者請更新**，直接執行新的安裝程式即可，已儲存的資料與 API Key 會保留。
+          - **修正**：匯出時若同名檔案正開在 Excel 裡，會提示先關閉檔案（舊版沒有儲存，也沒有提示）。
+          - **檔案變小**：安裝檔、網頁檔與說明書都縮小，功能、畫面與匯出內容不變。
+          - 從 v1.0.34 以前的版本更新者，請把 WoS 網頁匯出檔（Full Record）重新匯入一次，才會有通訊作者資料。
+          - Fixed: on Windows the window could stop responding, and possibly crash, right after launch. **Windows users should update**; just run the new installer, saved data and API Key are kept. Exporting over a file that is open in Excel now shows a message instead of failing silently. Smaller downloads with no change to features or output.
 
           完整更新日誌 Full changelog: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)
 

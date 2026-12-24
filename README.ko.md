@@ -31,13 +31,15 @@ Web of Science를 이용해 교원의 연간 논문 수와 게재 학술지의 �
 | Mac (Intel 프로세서) | [**Mac (Intel) .dmg**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Mac_Intel.dmg) |
 | 사용 설명서 | [**그림으로 보는 사용 설명서 PDF** (중국어 번체)](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) |
 
+**Windows 사용자는 v1.0.38 이상으로 업데이트해 주세요.** 실행 직후 창이 응답하지 않거나 종료될 수 있는 문제를 수정했습니다. 새 설치 프로그램을 실행하기만 하면 되며, 저장된 데이터와 API Key는 유지됩니다.
+
 Mac의 칩을 모르겠다면: Apple 메뉴 → "이 Mac에 관하여"에서 "칩"이 Apple M으로 시작하면 Apple 실리콘 버전, "프로세서"가 Intel이면 Intel 버전을 선택하세요. 모든 버전과 변경 내역은 [Releases](https://github.com/johnsoncg06/teacher-pub-audit/releases) 페이지에서 볼 수 있습니다.
 
 업데이트 기록: [CHANGELOG.md](CHANGELOG.md)(중국어 번체)
 
 ## 사용 설명서
 
-- [**그림으로 보는 사용 설명서 온라인으로 읽기**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 35쪽, GitHub에서 바로 열림, 중국어 번체)
+- [**그림으로 보는 사용 설명서 온라인으로 읽기**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 36쪽, GitHub에서 바로 열림, 중국어 번체)
 - [**설명서 PDF 다운로드**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) (최신 릴리스와 함께 배포)
 - 앱 안의 "說明與常見問題"(도움말 및 FAQ, ⌘? 또는 Ctrl+?, F1)에서 같은 내용을 검색할 수 있습니다
 

@@ -31,13 +31,15 @@ Web of Science を使って、教員の年間論文数と掲載ジャーナル�
 | Mac（Intel プロセッサ） | [**Mac（Intel）.dmg**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Mac_Intel.dmg) |
 | 使用説明書 | [**図解使用説明書 PDF**（繁体字中国語）](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) |
 
+**Windows をお使いの方は v1.0.38 以降に更新してください。** 起動直後にウィンドウが応答しなくなり、クラッシュすることがある問題を修正しました。新しいインストーラーを実行するだけで、保存済みのデータと API Key は保持されます。
+
 Mac のチップが分からない場合：アップルメニュー →「このMacについて」を開き、「チップ」が Apple M で始まれば Apple シリコン版、「プロセッサ」が Intel なら Intel 版を選んでください。すべてのバージョンと更新履歴は [Releases](https://github.com/johnsoncg06/teacher-pub-audit/releases) をご覧ください。
 
 更新履歴：[CHANGELOG.md](CHANGELOG.md)（繁体字中国語）
 
 ## 使用説明書
 
-- [**図解使用説明書をオンラインで読む**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf)（PDF、35 ページ、GitHub 上でそのまま開けます。繁体字中国語）
+- [**図解使用説明書をオンラインで読む**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf)（PDF、36 ページ、GitHub 上でそのまま開けます。繁体字中国語）
 - [**説明書 PDF をダウンロード**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf)（最新版のリリースに同梱）
 - アプリ内の「説明與常見問題」（ヘルプと FAQ。⌘? または Ctrl+?、F1）から、同じ内容を検索できます
 
