@@ -191,6 +191,18 @@ class Api:
         except Exception as e:  # 網路錯誤
             return {"status": 0, "body": str(e)}
 
+    def openalex(self, url):
+        if not str(url).startswith("https://api.openalex.org/works"):
+            return {"status": -1, "body": "不支援的查詢。"}
+        req = urllib.request.Request(str(url), headers={"User-Agent": "CMU-Teacher-Pub-Audit/1.0"})
+        try:
+            with urllib.request.urlopen(req, context=SSL_CTX, timeout=60) as r:
+                return {"status": r.status, "body": r.read().decode("utf-8", "replace")}
+        except urllib.error.HTTPError as e:
+            return {"status": e.code, "body": ""}
+        except Exception as e:  # 網路錯誤
+            return {"status": 0, "body": str(e)}
+
     # ---- 檔案 ----
     @staticmethod
     def _write(path, data):

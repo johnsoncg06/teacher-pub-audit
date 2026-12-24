@@ -199,6 +199,15 @@ console.log('JCR 多學科取最佳分區');
   check('原本的計法不變（各自計算 15 篇次），參與篇數一致', add(S0, '採計篇數') === 15 && add(S1, '參與篇數') === 15 && !('通訊' in S0));
   check('角色欄加總＝採計篇數', S1.every(x => x['通訊'] + x['同貢獻通訊'] + x['第一'] + x['同貢獻第一'] + x['其他順位'] === x['採計篇數']));
   const xml = `<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID Version="1">111</PMID><Article><ELocationID EIdType="doi" ValidYN="Y">10.1/ABC</ELocationID><AuthorList CompleteYN="Y"><Author ValidYN="Y" EqualContrib="Y"><LastName>Lin</LastName><ForeName>Chun-Chieh</ForeName><Initials>CC</Initials></Author><Author ValidYN="Y" EqualContrib="Y"><LastName>Wang</LastName><Initials>XM</Initials></Author><Author ValidYN="Y"><LastName>Chen</LastName><Initials>YH</Initials></Author><Author ValidYN="Y"><CollectiveName>Grp</CollectiveName></Author><Author ValidYN="Y"><LastName>Smith</LastName><Initials>J</Initials></Author></AuthorList></Article></MedlineCitation><PubmedData><ReferenceList><Reference><ArticleIdList><ArticleId IdType="doi">10.9/ref</ArticleId></ArticleIdList></Reference></ReferenceList></PubmedData></PubmedArticle></PubmedArticleSet>`;
+  { const R = { 'Author Full Names': 'Aa, Bb; Wang, Shih-Fan; Lee, Yang-Pen; Lee, Yung-Ping; García, José M.' }; const L = (n, p) => JSON.stringify(C.locateAuthors(n, p, R));
+    check('外部作者對位：姓名順序、連字號、重音不同也對得到', L(['Shih‐Fan Wang', 'Yang Pen Lee', 'Jose M Garcia'], [0, 1, 2]) === '{"idx":[1,2,4],"unmatched":[]}', L(['Shih‐Fan Wang', 'Yang Pen Lee', 'Jose M Garcia'], [0, 1, 2]));
+    check('外部作者對位：縮寫相同且無法區分時不猜', L(['Y. P. Lee'], [0]) === '{"idx":[],"unmatched":["Y. P. Lee"]}', L(['Y. P. Lee'], [0]));
+    check('外部作者對位：不存在的作者不硬對', L(['Totally Other'], [0]) === '{"idx":[],"unmatched":["Totally Other"]}');
+    const rec = [{ 'UT (Unique WOS ID)': 'U', 'Author Full Names': 'Aa, Bb; Wang, Shih-Fan; Lee, Yang-Pen', 'Authors': '' }]; const rw = [1, 2].map(i => ({ id: 'r' + i, tid: 't' + i, ut: 'U', pos: (i + 1) + '/3', tier: C.TIER.YES }));
+    const A = o => C.attribute(rw, rec, {}, o).papers[0];
+    check('外部通訊作者決定歸屬', A({ corr: { U: { idx: [2], src: 'openalex' } } }).winner.id === 'r2' && A({}).winner.id === 'r1' && A({ corr: { U: { idx: [2], src: 'openalex' } }, roles: { r1: 'corr', r2: 'pos' } }).winner.id === 'r1');
+    check('查過但查不到時列入需要確認', A({ corr: { U: { idx: [], src: 'openalex' } } }).flags.includes('查不到通訊作者，只依作者順序')); rec[0]['Reprint Addresses'] = 'Wang, Shih-Fan (corresponding author), X, Taiwan.';
+    check('WoS 的通訊作者優先於外部來源', A({ corr: { U: { idx: [2], src: 'openalex' } } }).winner.src === 'wos'); }
   const pm = C.parsePubmed(xml); check('解析 PubMed 相同貢獻標記與 DOI', pm.length === 1 && pm[0].doi === '10.1/abc' && pm[0].authors.length === 4 && JSON.stringify(C.equalIndexes(pm[0], r1)) === '[0,1]', pm);
 }
 

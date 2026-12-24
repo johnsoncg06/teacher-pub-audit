@@ -476,6 +476,19 @@ function corrAuthors(rec) {
   }
   return r;
 }
+/* 外部來源（OpenAlex、PubMed）的作者 → WoS 作者名單的位置。全名比對不分姓名順序、連字號與重音；對不到時改用姓氏＋名字縮寫，須唯一 */
+const letters = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '').split('').sort().join('');
+function locateAuthors(names, picked, rec) {
+  const full = splitNames(rec['Author Full Names']); const F = full.map(letters); const idx = [], unmatched = [];
+  const toks = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  const loose = (n, f) => { const m = f.split(','); const sur = _L(m[0]), g = _L(m[1] || '')[0]; const t = toks(n); if (!sur || !g || t.length < 2) return false;
+    for (let k = 1; k < t.length; k++) if ((t.slice(-k).join('') === sur && t[0][0] === g) || (t.slice(0, k).join('') === sur && t[k][0] === g)) return true; return false; };
+  picked.forEach(i => { const n = names[i], k = letters(n); let c = F.map((_, j) => j).filter(j => F[j] === k);
+    if (c.length !== 1 && names.length === full.length && (F[i] === k || loose(n, full[i]))) c = [i];
+    if (!c.length) c = full.map((_, j) => j).filter(j => loose(n, full[j]));
+    if (c.length === 1) { if (!idx.includes(c[0])) idx.push(c[0]); } else unmatched.push(n); });
+  return { idx: idx.sort((a, b) => a - b), unmatched };
+}
 /* 相同貢獻的對象：從第一作者起連續標記者＝相同貢獻於第一作者；與通訊作者在同一連續區段者＝相同貢獻於通訊作者；其餘無法判斷 */
 function equalRoles(eq, corr) {
   const E = [...new Set(eq || [])].sort((a, b) => a - b); const out = {}, unclear = []; if (E.length < 2) return { out, unclear };
@@ -490,12 +503,12 @@ function attribute(rows, records, decisions, opt) {
   const by = new Map(); rows.forEach(r => { if (!counted(r, decisions)) return; if (!by.has(r.ut)) by.set(r.ut, []); by.get(r.ut).push(r); });
   const res = { papers: [], win: {}, role: {}, owner: {}, stat: { total: 0, withCorr: 0, multi: 0, flagged: 0, manual: 0 } };
   for (const [ut, L] of by) {
-    const rec = R[ut] || {}; const co = corrAuthors(rec); const eq = equalRoles((opt.equal || {})[ut], co.idx); const flags = []; const best = {};
+    const rec = R[ut] || {}; const ext = (opt.corr || {})[ut]; let co = corrAuthors(rec), coSrc = 'wos'; if (!co.has && ext && ext.idx.length) { co = { idx: ext.idx, has: true, ambiguous: false, unmatched: ext.unmatched || [] }; coSrc = ext.src; } const eq = equalRoles((opt.equal || {})[ut], co.idx); const flags = []; const best = {};
     L.forEach(r => {
       const idx = parseInt(r.pos) - 1; const man = (opt.roles || {})[r.id]; let role, src, ord = idx;
       const ci = co.idx.indexOf(idx);
       if (man) { role = man === 'pos' ? 'nth' : man; src = 'manual'; }
-      else if (ci >= 0) { role = ci === 0 ? 'corr' : 'cocorr'; src = 'wos'; ord = ci; }
+      else if (ci >= 0) { role = ci === 0 ? 'corr' : 'cocorr'; src = coSrc; ord = ci; }
       else if (eq.out[idx] === 'cocorr') { role = 'cocorr'; src = 'pubmed'; ord = 1000 + idx; }
       else if (idx === 0) { role = 'first'; src = 'order'; }
       else if (eq.out[idx]) { role = eq.out[idx]; src = 'pubmed'; }
@@ -509,10 +522,11 @@ function attribute(rows, records, decisions, opt) {
     if (co.unmatched.length) flags.push('通訊作者對不到作者名單');
     if (eq.unclear.length && cands.some(c => eq.unclear.includes(c.idx) && c.src !== 'manual')) flags.push('PubMed 標示相同貢獻，但無法判斷對象');
     if (cands.some((c, i) => cands.some((d, j) => j > i && d.idx === c.idx))) flags.push('同一作者對到多位同名教師');
-    if (!co.has && cands.length > 1 && !cands.some(c => c.src === 'manual')) flags.push('沒有通訊作者資料，只依作者順序');
+    if (!co.has && ext && !cands.some(c => c.src === 'manual')) flags.push('查不到通訊作者，只依作者順序');
+    else if (!co.has && cands.length > 1 && !cands.some(c => c.src === 'manual')) flags.push('沒有通訊作者資料，只依作者順序');
     const w = cands[0]; res.win[w.id] = w; res.owner[ut] = w.tid; cands.forEach(c => { res.role[c.id] = c; });
-    const r0 = L[0]; res.papers.push({ ut, title: r0.title, journal: r0.journal, year: r0.year, doi: r0.doi, issn: r0.issn, eissn: r0.eissn, cands, winner: w, flags, hasCorr: co.has });
-    res.stat.total++; if (co.has) res.stat.withCorr++; if (cands.length > 1) res.stat.multi++; if (flags.length) res.stat.flagged++; if (cands.some(c => c.src === 'manual')) res.stat.manual++;
+    const r0 = L[0]; res.papers.push({ ut, title: r0.title, journal: r0.journal, year: r0.year, doi: r0.doi, issn: r0.issn, eissn: r0.eissn, cands, winner: w, flags, hasCorr: co.has, asked: !!ext });
+    res.stat.total++; if (co.has) { res.stat.withCorr++; res.stat[coSrc] = (res.stat[coSrc] || 0) + 1; } else if (!ext) res.stat.unasked = (res.stat.unasked || 0) + 1; if (cands.length > 1) res.stat.multi++; if (flags.length) res.stat.flagged++; if (cands.some(c => c.src === 'manual')) res.stat.manual++;
   }
   return res;
 }
@@ -522,8 +536,8 @@ function parsePubmed(xml) {
   return String(xml).split(/<PubmedArticle>/).slice(1).map(a => {
     a = a.replace(/<ReferenceList>[\s\S]*<\/ReferenceList>/, ''); const g = re => un((a.match(re) || [])[1]);
     const al = (a.match(/<AuthorList\b[\s\S]*?<\/AuthorList>/) || [''])[0];
-    const authors = (al.match(/<Author\b[\s\S]*?<\/Author>/g) || []).filter(x => /<LastName>/.test(x)).map(x => ({ last: un((x.match(/<LastName>([^<]*)/) || [])[1]), ini: un((x.match(/<Initials>([^<]*)/) || [])[1]), eq: /^<Author\b[^>]*EqualContrib="Y"/.test(x) }));
-    return { pmid: g(/<PMID[^>]*>(\d+)/), doi: (g(/<ELocationID[^>]*EIdType="doi"[^>]*>([^<]*)/) || g(/<ArticleId IdType="doi">([^<]*)/)).toLowerCase(), authors };
+    const authors = (al.match(/<Author\b[\s\S]*?<\/Author>/g) || []).filter(x => /<LastName>/.test(x)).map(x => ({ last: un((x.match(/<LastName>([^<]*)/) || [])[1]), ini: un((x.match(/<Initials>([^<]*)/) || [])[1]), fore: un((x.match(/<ForeName>([^<]*)/) || [])[1]), mail: /<Affiliation>[^<]*@/.test(x), eq: /^<Author\b[^>]*EqualContrib="Y"/.test(x) }));
+    return { pmid: g(/<PMID[^>]*>(\d+)/), pmc: g(/<ArticleId IdType="pmc">PMC(\d+)/), doi: (g(/<ELocationID[^>]*EIdType="doi"[^>]*>([^<]*)/) || g(/<ArticleId IdType="doi">([^<]*)/)).toLowerCase(), authors };
   });
 }
 /* PubMed 的相同貢獻作者 → WoS 作者名單的位置 */
@@ -776,6 +790,6 @@ function sortSummary(sum, mode) {
 }
 
 Object.assign(C, { buildApiQueries, apiScriptMac, apiScriptWin, parseApiResult, API_BASE, readCFB, readXLS, readXLSX, readTable, parseDelimited, decodeText, toCSV, wosRecords, expectedFromFilename, REQUIRED,
-  ROLES, parseEnglishName, nameVariants, teacherNames, teacherVariants, abbrKeys, findSuspects, zeroCheckList, pubmedLink, nameForms, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, ROLES, roleLabel, parseReprint, corrAuthors, equalRoles, attribute, parsePubmed, equalIndexes, summarize, paperQuartiles, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
+  ROLES, locateAuthors, parseEnglishName, nameVariants, teacherNames, teacherVariants, abbrKeys, findSuspects, zeroCheckList, pubmedLink, nameForms, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, ROLES, roleLabel, parseReprint, corrAuthors, equalRoles, attribute, parsePubmed, equalIndexes, summarize, paperQuartiles, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
 if (typeof module !== 'undefined') module.exports = C; else root.Core = C;
 })(typeof window !== 'undefined' ? window : globalThis);

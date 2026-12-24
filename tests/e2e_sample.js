@@ -82,6 +82,7 @@ const fs = require('fs'); const { chromium, url, check, done } = require('./help
   check('人工指定角色後改變歸屬並存入專案', (await p.evaluate(ut => attribution().papers.find(x => x.ut === ut).winner.tid, before2.ut)) === before2.otid && (await p.evaluate(() => Object.keys(S.roles).length)) === 2);
   const at = await dl('[data-act="expAttr"]'); check('歸屬明細 CSV：每篇一列', at.trim().split('\n').length === tot + 1 && at.includes('歸屬教師'), at.slice(0, 200));
   await p.route('**/eutils.ncbi.nlm.nih.gov/**', r => r.request().url().includes('esearch') ? r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: '{"esearchresult":{"idlist":["1"]}}' }) : r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: '<PubmedArticle><PMID>1</PMID><ELocationID EIdType="doi">10.5/x</ELocationID><AuthorList><Author EqualContrib="Y"><LastName>Aa</LastName><Initials>B</Initials></Author><Author EqualContrib="Y"><LastName>Wang</LastName><Initials>SF</Initials></Author></AuthorList></PubmedArticle>' }));
+  let oaN = 0; await p.route('**/api.openalex.org/**', r => { oaN++; const au = [['Bb Aa', false], ['Shih‐Fan Wang', true], ['Yang-Pen Lee', false]]; r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ results: [{ doi: 'https://doi.org/10.6/y', authorships: au.map(a => ({ raw_author_name: a[0], is_corresponding: a[1] })) }] }) }); });
   // 真正走一次檔案匯入：確認通訊作者與縮寫欄位沒有在匯入時遺失
   const csvIn = ['Authors,Author Full Names,Article Title,Source Title,Document Type,Addresses,Reprint Addresses,ISSN,eISSN,Publication Year,DOI,UT (Unique WOS ID)', '"Aa, B; Wang, SF; Lee, YP","Aa, Bb; Wang, Shih-Fan; Lee, Yang-Pen",Imported,SCIENTIFIC REPORTS,Article,"[Aa, Bb; Wang, Shih-Fan; Lee, Yang-Pen] Demo Univ, Taichung, Taiwan.","Lee, YP (corresponding author), Demo Univ, Taichung, Taiwan.",2045-2322,,2025,10.5/X,WOS:IMP1'].join('\n');
   await p.evaluate(t => importWoS([new File([t], 'imp.csv')]), csvIn); await p.evaluate(() => go(7)); await p.waitForTimeout(200);
@@ -89,6 +90,14 @@ const fs = require('fs'); const { chromium, url, check, done } = require('./help
   check('匯入檔的通訊作者有保留並用於歸屬', (await imp()) === 't2:corr:wos,t1:nth:order', await imp());
   await p.click('[data-act="pmEqual"]'); await p.waitForFunction(() => S.equalInfo && !EQ, null, { timeout: 15000 });
   check('PubMed 查詢後標出相同貢獻於第一作者', (await imp()) === 't2:corr:wos,t1:cofirst:pubmed', await imp());
+  // 沒有通訊作者欄位的匯入檔：自動向 OpenAlex 補上
+  await p.evaluate(t => importWoS([new File([t], 'imp.csv')]), csvIn.replace('10.5/X,WOS:IMP1', '10.6/Y,WOS:IMP2').replace(/"Lee, YP \(corresponding[^"]*"/, '')); await p.evaluate(() => go(7)); await p.waitForTimeout(200);
+  const imp2 = () => p.evaluate(() => attribution().papers.find(x => x.ut === 'WOS:IMP2').cands.map(c => c.tid + ':' + c.role + ':' + c.src).join(','));
+  check('補查前只有作者順序', (await imp2()) === 't1:nth:order,t2:nth:order', await imp2());
+  const t0 = await p.evaluate(() => S.equalInfo.at); await p.waitForTimeout(20); await p.click('[data-act="pmEqual"]'); await p.waitForFunction(t => !EQ && S.equalInfo.at !== t, t0, { timeout: 15000 });
+  check('自動補上通訊作者（OpenAlex）', (await imp2()) === 't1:corr:openalex,t2:nth:order' && oaN > 0, await imp2());
+  await p.unroute('**/api.openalex.org/**'); await p.route('**/api.openalex.org/**', r => r.abort()); const keep = await p.evaluate(() => JSON.stringify(S.corr));
+  await p.click('[data-act="pmEqual"]'); await p.waitForFunction(() => !EQ && ERR, null, { timeout: 15000 }); check('連線失敗時保留先前結果並提示', (await p.evaluate(() => JSON.stringify(S.corr))) === keep); await p.evaluate(() => { ERR = ''; S.corr = {}; });
   await p.evaluate(() => { S.files = S.files.filter(f => f.name !== 'imp.csv'); S.roles = {}; S.equal = {}; S.equalInfo = null; attrAll = false; rankPanel.open = false; recompute(); render(); }); await p.click('[data-cmode="each"]'); await p.waitForTimeout(200);
   check('切回後回到原本的計法', (await sumCol('採計篇數')) === eachN);
   console.log('展開論文清單');

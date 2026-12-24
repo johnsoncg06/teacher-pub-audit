@@ -39,7 +39,7 @@ Release notes: [CHANGELOG.md](CHANGELOG.md) (Traditional Chinese)
 
 ## User manual
 
-- [**Read the illustrated manual online**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 37 pages, opens directly on GitHub; Traditional Chinese)
+- [**Read the illustrated manual online**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 38 pages, opens directly on GitHub; Traditional Chinese)
 - [**Download the manual (PDF)**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) (published with each release)
 - Inside the app, "說明與常見問題" (Help & FAQ; ⌘? or Ctrl+?, F1) offers the same content with search
 
@@ -56,7 +56,7 @@ The manual covers installation, an illustrated walkthrough of all eight steps, a
 | 5 Matching | Papers are matched by author and affiliation; possible same-name authors are flagged |
 | 6 Journal quality | JIF and JCR quartile (Q1–Q4) are added by ISSN; an official JCR export can be imported |
 | 7 Manual review | Confirm whether each flagged paper belongs to the faculty member |
-| 8 Report | Sort by department / number of papers / Q1+Q2 share; click a name to expand all retrieved papers with WoS links; export summaries, per-paper lists, journal tables, calculation conditions, a spot-check sheet, or the whole dashboard as PDF; list papers above an IF threshold (default 10) by contribution order and export them as CSV |
+| 8 Report | Sort by department / number of papers / Q1+Q2 share; click a name to expand all retrieved papers with WoS links; export summaries, per-paper lists, journal tables, calculation conditions, a spot-check sheet, or the whole dashboard as PDF; list papers above an IF threshold (default 10) by contribution order and export them as CSV; look up corresponding authors and equal contribution automatically |
 
 ## Building from source (developers)
 Every push of app-related files to `main` triggers a GitHub Actions build and publishes it to Releases:
