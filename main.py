@@ -94,12 +94,29 @@ class Api:
     """提供給網頁介面呼叫的功能（window.pywebview.api.*）。API Key 不會回傳給網頁。"""
 
     def __init__(self):
+        self._macwin = False  # Mac 視窗是否已改為無標題列樣式
         self._window = None  # 必須以底線開頭：pywebview 會掃描公開屬性，掃到視窗物件在 Windows 上會當掉
         self.version = None
 
     # ---- 環境 ----
     def info(self):
-        return {"desktop": True, "platform": sys.platform, "keyring": bool(keyring)}
+        return {"desktop": True, "platform": sys.platform, "keyring": bool(keyring), "macwin": self._macwin}
+
+    def caption(self, dark):
+        """Windows 11：標題列與側邊欄同色。以視窗標題找視窗代碼，不碰介面元件的視窗物件（避免跨執行緒）。舊版 Windows 會忽略。"""
+        if sys.platform != "win32":
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes
+            find = ctypes.windll.user32.FindWindowW
+            find.argtypes, find.restype = [wintypes.LPCWSTR, wintypes.LPCWSTR], wintypes.HWND
+            hwnd = find(None, APP_TITLE)
+            if hwnd:
+                color = wintypes.DWORD(0x1C1A1A if dark else 0xEFECEC)  # 0xBBGGRR，對應 app.html 的 --sidebar
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(wintypes.HWND(hwnd), 35, ctypes.byref(color), 4)
+        except Exception:
+            pass
 
     # ---- API Key ----
     def key_status(self):
@@ -237,6 +254,62 @@ def data_dir():
     return p
 
 
+def style_mac_window(win, api):
+    """macOS：標題列透明並與內容融合，保留左上角紅黃綠按鈕；側邊欄透出系統毛玻璃。
+    在 before_show 事件（主執行緒、視窗顯示前）執行；任何一步失敗就維持一般標題列。"""
+    if sys.platform != "darwin":
+        return
+    try:
+        import AppKit
+        w = win.native
+        old_mask = w.styleMask()
+
+        def on_mouse_down(event):
+            """視窗最上方 28 點：拖曳移動視窗，連按兩下縮放；紅黃綠按鈕與視窗邊緣照系統原本的行為。"""
+            try:
+                if event.window() == w and not (w.styleMask() & (1 << 14)):  # 1 << 14：全螢幕
+                    p, h = event.locationInWindow(), w.frame().size.height
+                    if h - 28 <= p.y <= h - 4 and 80 < p.x < w.frame().size.width - 4:
+                        if event.clickCount() == 2:
+                            w.performZoom_(None)
+                        else:
+                            w.performWindowDragWithEvent_(event)
+                        return None
+            except Exception as e:  # noqa: BLE001
+                print("drag:", type(e).__name__, e, file=sys.stderr)
+            return event
+
+        from webview.platforms.cocoa import BrowserView
+        view = BrowserView.instances[win.uid].webview
+        size = view.frame().size
+        both = AppKit.NSViewWidthSizable | AppKit.NSViewHeightSizable
+        glass = AppKit.NSVisualEffectView.alloc().initWithFrame_(AppKit.NSMakeRect(0, 0, size.width, size.height))
+        glass.setAutoresizingMask_(both)
+        glass.setMaterial_(7)  # NSVisualEffectMaterialSidebar
+        glass.setBlendingMode_(AppKit.NSVisualEffectBlendingModeBehindWindow)
+        glass.setState_(0)  # 跟隨視窗是否在最前面
+        w.setStyleMask_(old_mask | (1 << 15))  # NSWindowStyleMaskFullSizeContentView
+        w.setTitlebarAppearsTransparent_(True)
+        w.setTitleVisibility_(1)  # NSWindowTitleHidden
+        try:  # pywebview 會替標題列塗上底色，改回透明
+            w.contentView().superview().subviews().lastObject().setBackgroundColor_(AppKit.NSColor.clearColor())
+        except Exception:
+            pass
+        w.setBackgroundColor_(AppKit.NSColor.windowBackgroundColor())
+        view.setValue_forKey_(False, "drawsBackground")
+        view.addSubview_positioned_relativeTo_(glass, AppKit.NSWindowBelow, None)
+        api._mac_monitor = AppKit.NSEvent.addLocalMonitorForEventsMatchingMask_handler_(1 << 1, on_mouse_down)  # NSEventMaskLeftMouseDown
+        api._macwin = True
+    except Exception as e:  # noqa: BLE001
+        print("style_mac_window:", type(e).__name__, e, file=sys.stderr)
+        try:
+            w.setStyleMask_(old_mask)
+            w.setTitlebarAppearsTransparent_(False)
+            w.setTitleVisibility_(0)
+        except Exception:
+            pass
+
+
 def main():
     import webview
     api = Api()
@@ -248,6 +321,7 @@ def main():
     url = Path(resource("app.html")).as_uri()
     win = webview.create_window(APP_TITLE, url, js_api=api, width=1320, height=880, min_size=(1000, 680))
     api._window = win
+    win.events.before_show += lambda: style_mac_window(win, api)
     webview.start(private_mode=False, storage_path=data_dir())
 
 
@@ -332,16 +406,18 @@ def selftest_gui(out_path):
             res["leaked"] = w.evaluate_js("Object.keys(window.pywebview.api).filter(k => k.startsWith('window')).length")
         except Exception as e:  # noqa: BLE001
             res["err"] = f"{type(e).__name__}: {e}"
+        res["macwin"] = api._macwin
         finish()
 
     api = Api()
     w = webview.create_window("selftest", Path(resource("app.html")).as_uri(), js_api=api, width=1000, height=700)
     api._window = w  # 和正式啟動一樣掛上視窗，才測得到這類問題
+    w.events.before_show += lambda: style_mac_window(w, api)
     w.events.loaded += on_loaded
     threading.Timer(90, finish).start()
     webview.start(private_mode=True)
     finish()
-    return res.get("bridge") == "function" and res.get("leaked") == 0
+    return res.get("bridge") == "function" and res.get("leaked") == 0 and (sys.platform != "darwin" or res.get("macwin") is True)
 
 
 if __name__ == "__main__":
