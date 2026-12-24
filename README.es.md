@@ -39,7 +39,7 @@ Registro de cambios: [CHANGELOG.md](CHANGELOG.md) (chino tradicional)
 
 ## Manual de usuario
 
-- [**Leer el manual ilustrado en línea**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 36 páginas, se abre directamente en GitHub; chino tradicional)
+- [**Leer el manual ilustrado en línea**](docs/%E6%95%99%E5%B8%AB%E8%AB%96%E6%96%87%E7%9B%A4%E9%BB%9E%E5%B7%A5%E5%85%B7_%E5%9C%96%E8%A7%A3%E4%BD%BF%E7%94%A8%E8%AA%AA%E6%98%8E%E6%9B%B8.pdf) (PDF, 37 páginas, se abre directamente en GitHub; chino tradicional)
 - [**Descargar el manual (PDF)**](https://github.com/johnsoncg06/teacher-pub-audit/releases/latest/download/TeacherPubAudit_Manual_zh-TW.pdf) (se publica con cada versión)
 - Dentro de la aplicación, «說明與常見問題» (Ayuda y preguntas frecuentes; ⌘? o Ctrl+?, F1) ofrece el mismo contenido con búsqueda
 
@@ -56,7 +56,7 @@ El manual cubre la instalación, un recorrido ilustrado por los ocho pasos, cóm
 | 5 Emparejamiento | Los artículos se emparejan por autor y afiliación; los posibles homónimos quedan marcados |
 | 6 Calidad de las revistas | Se añaden el JIF y el cuartil JCR (Q1–Q4) por ISSN; se puede importar un archivo oficial de JCR |
 | 7 Revisión manual | Confirmar si cada artículo marcado pertenece al docente |
-| 8 Informe | Ordenar por departamento / número de artículos / proporción Q1+Q2; al pulsar un nombre se despliegan todos los artículos recuperados con enlace a WoS; exportar resúmenes, listas, tablas de revistas, condiciones de cálculo, hoja de muestreo o todo el panel en PDF |
+| 8 Informe | Ordenar por departamento / número de artículos / proporción Q1+Q2; al pulsar un nombre se despliegan todos los artículos recuperados con enlace a WoS; exportar resúmenes, listas, tablas de revistas, condiciones de cálculo, hoja de muestreo o todo el panel en PDF; listar los artículos que superan un umbral de IF (10 por defecto) por orden de contribución y exportarlos en CSV |
 
 ## Compilar desde el código fuente (desarrolladores)
 Cada vez que se suben a `main` archivos relacionados con la aplicación, GitHub Actions la compila y la publica en Releases:

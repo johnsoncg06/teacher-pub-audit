@@ -776,6 +776,6 @@ function sortSummary(sum, mode) {
 }
 
 Object.assign(C, { buildApiQueries, apiScriptMac, apiScriptWin, parseApiResult, API_BASE, readCFB, readXLS, readXLSX, readTable, parseDelimited, decodeText, toCSV, wosRecords, expectedFromFilename, REQUIRED,
-  parseEnglishName, nameVariants, teacherNames, teacherVariants, abbrKeys, findSuspects, zeroCheckList, pubmedLink, nameForms, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, ROLES, roleLabel, parseReprint, corrAuthors, equalRoles, attribute, parsePubmed, equalIndexes, summarize, paperQuartiles, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
+  ROLES, parseEnglishName, nameVariants, teacherNames, teacherVariants, abbrKeys, findSuspects, zeroCheckList, pubmedLink, nameForms, nameKey, buildQueries, parseAddresses, matchPapers, TIER, TIER_LABEL, jcrLookup, parseJCRExport, counted, ROLES, roleLabel, parseReprint, corrAuthors, equalRoles, attribute, parsePubmed, equalIndexes, summarize, paperQuartiles, sortSummary, mergeJCR, mergeJCRMaps, rosterFromTable });
 if (typeof module !== 'undefined') module.exports = C; else root.Core = C;
 })(typeof window !== 'undefined' ? window : globalThis);

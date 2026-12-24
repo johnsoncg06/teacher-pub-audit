@@ -236,11 +236,10 @@ jobs:
           TAG="v1.0.${{ github.run_number }}"
           cat > notes.md <<'NOTES'
           ## 本版更新 What's new
-          - **修正 Windows 版剛開啟時沒有回應、可能當掉的問題。Windows 使用者請更新**，直接執行新的安裝程式即可，已儲存的資料與 API Key 會保留。
-          - **修正**：匯出時若同名檔案正開在 Excel 裡，會提示先關閉檔案（舊版沒有儲存，也沒有提示）。
-          - **檔案變小**：安裝檔、網頁檔與說明書都縮小，功能、畫面與匯出內容不變。
+          - **新增「高 IF 論文（依順位）」**：在步驟 8 輸入 IF 門檻（預設 10），列出超過門檻的論文，依通訊作者、相同貢獻、第一作者、第二作者的順位排列，可匯出 CSV。
+          - New: a high-IF paper list in step 8. Set an IF threshold (default 10) to list papers by contribution order and export them as CSV.
+          - **Windows 使用者若仍使用 v1.0.37 以前的版本，請務必更新**：v1.0.38 起修正剛開啟時沒有回應、可能當掉的問題。
           - 從 v1.0.34 以前的版本更新者，請把 WoS 網頁匯出檔（Full Record）重新匯入一次，才會有通訊作者資料。
-          - Fixed: on Windows the window could stop responding, and possibly crash, right after launch. **Windows users should update**; just run the new installer, saved data and API Key are kept. Exporting over a file that is open in Excel now shows a message instead of failing silently. Smaller downloads with no change to features or output.
 
           完整更新日誌 Full changelog: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)
 

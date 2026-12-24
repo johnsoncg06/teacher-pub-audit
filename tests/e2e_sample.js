@@ -63,6 +63,16 @@ const fs = require('fs'); const { chromium, url, check, done } = require('./help
   console.log('貢獻順位歸屬');
   const sumCol = async n => { const h = await p.$$eval('table.sum thead th', x => x.map(y => y.textContent)); const i = h.indexOf(n); return (await p.$$eval('table.sum tbody tr', (r, i) => r.map(x => +x.children[i].textContent), i)).reduce((a, b) => a + b, 0); };
   await p.evaluate(() => go(7)); await p.waitForTimeout(200); const eachN = await sumCol('採計篇數');
+  { // 高 IF 論文（依順位）：在「各教師分別計算」也可直接使用
+    await p.fill('#ifMin', '10'); await p.dispatchEvent('#ifMin', 'change'); await p.waitForTimeout(150);
+    const exp = await p.evaluate(() => { const J = JCR(); return attribution().papers.filter(x => { const q = Core.jcrLookup(x, J); return q && +q[0] > 10; }).length; });
+    const rows = await p.evaluate(() => ifExport()); const csv = await dl('[data-act="expIF"]');
+    check('高 IF 清單：篇數正確、一篇一列、IF 都大於 10', exp > 0 && rows.length === exp && new Set(rows.map(r => r.UT)).size === exp && rows.every(r => r.JIF > 10), { exp, n: rows.length });
+    check('高 IF 清單：先照順位、再照 IF 由高到低', rows.every((r, i) => !i || rows[i - 1]['順位'] < r['順位'] || (rows[i - 1]['順位'] === r['順位'] && rows[i - 1].JIF >= r.JIF)), rows.map(r => [r['順位'], r.JIF]));
+    check('高 IF 清單 CSV 與畫面一致', csv.trim().split('\n').length === exp + 1 && /^\uFEFF?"?順位/.test(csv) && (await p.$$('#ifBox tbody tr:not(.ifh)')).length === exp, csv.slice(0, 120));
+    await p.fill('#ifMin', '9999'); await p.dispatchEvent('#ifMin', 'change'); await p.waitForTimeout(100); check('門檻太高時停用匯出', await p.isDisabled('[data-act="expIF"]'));
+    await p.fill('#ifMin', ''); await p.dispatchEvent('#ifMin', 'change'); await p.waitForTimeout(100); check('門檻空白時回到 10', (await p.inputValue('#ifMin')) === '10');
+  }
   await p.click('[data-cmode="rank"]'); await p.waitForTimeout(250); const tot = +(await p.textContent('.stats .stat b')), rankN = await sumCol('採計篇數');
   check('切換後各教師加總＝不重複論文數，且小於各自計算', rankN === tot && eachN > rankN, { eachN, rankN, tot });
   check('參與篇數＝原本各自計算的篇數', (await sumCol('參與篇數')) === eachN);
