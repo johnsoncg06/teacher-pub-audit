@@ -1,0 +1,21 @@
+name: wintest
+on:
+  push:
+    branches: [win-crash-test]
+jobs:
+  live:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, y: "2025", n: 900, s: 0 }
+          - { os: macos-15-intel, y: "2026", n: 900, s: 700 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env: { PYTHONUTF8: "1", PYTHONIOENCODING: utf-8 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt
+      - run: python livetest/desk.py ${{ matrix.y }} ${{ matrix.n }} ${{ matrix.s }}
