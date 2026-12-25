@@ -96,8 +96,16 @@ const fs = require('fs'); const { chromium, url, check, done } = require('./help
   check('補查前只有作者順序', (await imp2()) === 't1:nth:order,t2:nth:order', await imp2());
   const t0 = await p.evaluate(() => S.equalInfo.at); await p.waitForTimeout(20); await p.click('[data-act="pmEqual"]'); await p.waitForFunction(t => !EQ && S.equalInfo.at !== t, t0, { timeout: 15000 });
   check('自動補上通訊作者（OpenAlex）', (await imp2()) === 't1:corr:openalex,t2:nth:order' && oaN > 0, await imp2());
+  // 有公開全文時以全文標示為準；尚未查詢就匯出時會先查
+  await p.unroute('**/eutils.ncbi.nlm.nih.gov/**'); await p.route('**/eutils.ncbi.nlm.nih.gov/**', r => { const h = { 'access-control-allow-origin': '*' }, b = r.request().postData() || ''; if (r.request().url().includes('esearch')) return r.fulfill({ headers: h, body: '{"esearchresult":{"idlist":["2"]}}' });
+    if (b.includes('db=pmc')) return r.fulfill({ headers: h, body: '<pmc-articleset><article><front><article-meta><article-id pub-id-type="pmcid">PMC77</article-id><contrib-group><contrib contrib-type="author"><name><surname>Aa</surname><given-names>Bb</given-names></name></contrib><contrib contrib-type="author"><name><surname>Wang</surname><given-names>Shih-Fan</given-names></name></contrib><contrib contrib-type="author" corresp="yes"><name><surname>Lee</surname><given-names>Yang-Pen</given-names></name></contrib></contrib-group></article-meta></front></article></pmc-articleset>' });
+    r.fulfill({ headers: h, body: '<PubmedArticle><PMID>2</PMID><ELocationID EIdType="doi">10.6/y</ELocationID><AuthorList><Author><LastName>Aa</LastName><Initials>B</Initials></Author></AuthorList><ArticleId IdType="pmc">PMC77</ArticleId></PubmedArticle>' }); });
+  await p.evaluate(() => { S.corr = {}; S.sample = false; ROLE_TRIED = false; render(); });
+  const auto = await dl('[data-act="expAttr"]'); check('尚未查詢就匯出：先自動查完再匯出，且以公開全文為準', (await imp2()) === 't2:corr:pmc,t1:nth:order' && auto.includes('PMC 全文標示'), await imp2());
   await p.unroute('**/api.openalex.org/**'); await p.route('**/api.openalex.org/**', r => r.abort()); const keep = await p.evaluate(() => JSON.stringify(S.corr));
-  await p.click('[data-act="pmEqual"]'); await p.waitForFunction(() => !EQ && ERR, null, { timeout: 15000 }); check('連線失敗時保留先前結果並提示', (await p.evaluate(() => JSON.stringify(S.corr))) === keep); await p.evaluate(() => { ERR = ''; S.corr = {}; });
+  await p.click('[data-act="pmEqual"]'); await p.waitForFunction(() => !EQ && ERR, null, { timeout: 15000 }); check('連線失敗時保留先前結果並提示', (await p.evaluate(() => JSON.stringify(S.corr))) === keep); await p.evaluate(() => { ERR = ''; S.corr = {}; render(); });
+  await p.click('[data-act="expAttr"]'); await p.waitForFunction(() => ROLE_TRIED && ERR, null, { timeout: 15000 }); check('查詢失敗時不匯出，並說明可再按一次', (await p.evaluate(() => ERR)).includes('還沒有匯出'));
+  const again = await dl('[data-act="expAttr"]'); check('再按一次以目前資料匯出', again.includes('歸屬教師')); await p.evaluate(() => { ERR = ''; S.corr = {}; S.sample = true; ROLE_TRIED = false; });
   await p.evaluate(() => { S.files = S.files.filter(f => f.name !== 'imp.csv'); S.roles = {}; S.equal = {}; S.equalInfo = null; attrAll = false; rankPanel.open = false; recompute(); render(); }); await p.click('[data-cmode="each"]'); await p.waitForTimeout(200);
   check('切回後回到原本的計法', (await sumCol('採計篇數')) === eachN);
   console.log('展開論文清單');

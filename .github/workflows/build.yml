@@ -236,7 +236,9 @@ jobs:
           TAG="v1.0.${{ github.run_number }}"
           cat > notes.md <<'NOTES'
           ## 本版更新 What's new
-          - **自動查詢通訊作者**：以 API 取得資料後自動補上通訊作者與相同貢獻，不需要再匯出 WoS Full Record。既有專案請在步驟 8 按「自動查詢」，並重新匯出報表。
+          - **通訊作者更準確**：有公開全文的論文改以全文標示為準；還沒查詢就匯出順位報表時，會先自動查完再匯出。**已用 v1.0.41 查詢過的專案，請在步驟 8 再查詢一次。**
+          - More accurate corresponding authors: open full texts now take priority, and exports that depend on author roles run the lookup first. Projects already looked up in v1.0.41 should be looked up again in step 8.
+          - **自動查詢通訊作者**（v1.0.41）：以 API 取得資料後自動補上通訊作者與相同貢獻，不需要再匯出 WoS Full Record。既有專案請在步驟 8 按「自動查詢」，並重新匯出報表。
           - Corresponding authors and equal contribution are now looked up automatically (OpenAlex, PubMed, PMC). For existing projects, press “Look up automatically” in step 8 and export again.
           - **介面改版**：Mac 取消獨立標題列、側邊欄改為毛玻璃；Windows 11 標題列與側邊欄同色；卡片、切換鈕、提示框與匯出按鈕重新設計。功能、文字與匯出內容不變。
           - Redesigned interface with a unified window on macOS and Windows 11. Features, wording and exports are unchanged.
